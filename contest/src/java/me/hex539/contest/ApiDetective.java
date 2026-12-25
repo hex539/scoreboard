@@ -2,7 +2,9 @@ package me.hex539.contest;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -27,7 +29,7 @@ public final class ApiDetective {
 
   private static final String[] DOMJUDGE_BASES = {"", "/domjudge"};
   private static final String[] APIV3_BASES = {"", "/api", "/api/v3"};
-  private static final String[] CLICS_BASES = {"", "/api", "/clics-api"};
+  private static final String[] CLICS_BASES = {"", "/api", "/api/clics", "/clics-api"};
 
   public static Optional<ContestConfig.Source> detectApi(String baseUrl) {
     return detectApi(baseUrl, null, null);
@@ -58,21 +60,59 @@ public final class ApiDetective {
         ? new Request.Builder().header("Authorization", Credentials.basic(username, password))
         : new Request.Builder();
 
-    for (String domjudge: DOMJUDGE_BASES) {
-      for (String api : APIV3_BASES) {
-        final String url = baseUrl + domjudge + api;
-        attempts.add(CompletableFuture.supplyAsync(() -> canaryApiV3(client, requestBuilder, url)));
+    List<String> probePaths = new ArrayList<>();
+    try {
+      for (String domjudge: DOMJUDGE_BASES) {
+        for (String api : APIV3_BASES) {
+          final String path = domjudge + api;
+          final String url = baseUrl + path;
+          probePaths.add(path + "/categories");
+          attempts.add(CompletableFuture.supplyAsync(() -> canaryApiV3(client, requestBuilder, url)));
+        }
+        for (String api : CLICS_BASES) {
+          final String path = domjudge + api;
+          final String url = baseUrl + path;
+          probePaths.add(path + "/contests");
+          attempts.add(CompletableFuture.supplyAsync(() -> canaryClics(client, requestBuilder, url)));
+        }
       }
-      for (String api : CLICS_BASES) {
-        final String url = baseUrl + domjudge + api;
-        attempts.add(CompletableFuture.supplyAsync(() -> canaryClics(client, requestBuilder, url)));
-      }
-    }
 
-    return attempts.stream()
-        .map(ApiDetective::getOptional)
-        .filter(Optional::isPresent)
-        .map(Optional::get);
+      Map<String, List<String>> failuresByReason = new LinkedHashMap<>();
+      List<ContestConfig.Source> results = new ArrayList<>();
+      for (int i = 0; i < attempts.size(); i++) {
+        try {
+          ContestConfig.Source source = attempts.get(i).get();
+          if (source != null) {
+            results.add(source);
+          }
+        } catch (Exception e) {
+          Throwable cause = e.getCause() != null ? e.getCause() : e;
+          String reason = cause instanceof HttpStatusException
+              ? cause.getMessage()
+              : cause.getClass().getSimpleName()
+                  + (cause.getMessage() != null ? ": " + cause.getMessage() : "");
+          failuresByReason.computeIfAbsent(reason, k -> new ArrayList<>()).add(probePaths.get(i));
+        }
+      }
+      if (results.isEmpty() && !failuresByReason.isEmpty()) {
+        System.err.println("Probe failures for " + baseUrl + ":");
+        failuresByReason.entrySet().stream()
+            .sorted((a, b) -> Boolean.compare(
+                "HTTP 404".equals(a.getKey()),
+                "HTTP 404".equals(b.getKey())))
+            .forEach(entry -> {
+              List<String> paths = entry.getValue();
+              String detail = paths.size() <= 3
+                  ? String.join(", ", paths)
+                  : paths.size() + " endpoints";
+              System.err.println("  " + entry.getKey() + ": " + detail);
+            });
+      }
+      return results.stream();
+    } finally {
+      client.dispatcher().executorService().shutdown();
+      client.connectionPool().evictAll();
+    }
   }
 
   private static ContestConfig.Source canaryApiV3(
@@ -88,7 +128,7 @@ public final class ApiDetective {
             .setDomjudge3Api(ContestConfig.Domjudge3Api.newBuilder())
             .build();
       }
-      throw new IOException(url);
+      throw new HttpStatusException(response.code());
     } catch (IOException e) {
       throw new CompletionException(e);
     }
@@ -115,12 +155,11 @@ public final class ApiDetective {
         }
       }
       if (response.code() == 200 && !response.isRedirect()) {
-        System.err.println("Hit " + url);
-
-        // Check that contests is an array, not a map.
+        // Check that contests is an array, not a map or HTML page.
         if (!response.body().string().trim().startsWith("[")) {
           return null;
         }
+        System.err.println("Hit " + url);
 
         // If there is an /api/groups endpoint, we're probably using an old
         // version of DOMjudge with endpoints in the wrong place.
@@ -136,7 +175,7 @@ public final class ApiDetective {
                 .build())
             .build();
       }
-      throw new IOException(url);
+      throw new HttpStatusException(response.code());
     } catch (IOException e) {
       throw new CompletionException(e);
     }
@@ -152,11 +191,9 @@ public final class ApiDetective {
     return 0;
   }
 
-  private static <T> Optional<T> getOptional(CompletableFuture<T> t) {
-    try {
-      return Optional.ofNullable(t.get());
-    } catch (Exception e) {
-      return Optional.empty();
+  private static final class HttpStatusException extends IOException {
+    HttpStatusException(int code) {
+      super("HTTP " + code);
     }
   }
 }

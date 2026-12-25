@@ -39,13 +39,17 @@ public class Executive {
 
     final ContestConfig.Source source;
     if (invocation.getUrl() != null) {
-      ContestConfig.Source.Builder sourceBuilder =
+      Optional<ContestConfig.Source> detected =
           ApiDetective.detectApi(
               invocation.getUrl(),
               invocation.getUsername(),
-              invocation.getPassword())
-              .orElseThrow(() -> new Error("No contests found"))
-              .toBuilder();
+              invocation.getPassword());
+      if (!detected.isPresent()) {
+        System.err.println("No contests found");
+        System.exit(1);
+        return;
+      }
+      ContestConfig.Source.Builder sourceBuilder = detected.get().toBuilder();
       if (invocation.getUsername() != null) {
           sourceBuilder.setAuthentication(
               ContestConfig.Authentication.newBuilder()
