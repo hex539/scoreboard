@@ -30,7 +30,9 @@ public class Comparators {
 
     protected boolean isVisible(Team t) {
       return t.getGroupIdsList().stream()
-          .map(contest::getGroup).filter(Group::getHidden).count() == 0;
+          .filter(contest::containsGroup)
+          .map(contest::getGroup)
+          .noneMatch(Group::getHidden);
     }
   }
 

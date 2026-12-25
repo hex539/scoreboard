@@ -2,11 +2,13 @@ package me.hex539.contest;
 
 import com.google.auto.value.AutoValue;
 import com.google.protobuf.util.Durations;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -39,6 +41,17 @@ public abstract class ScoreboardModelImpl implements ScoreboardModel, Scoreboard
     Builder b = newBuilder(clics);
     b.reference = src;
     return b;
+  }
+
+  public static Predicate<Group> groupPredicate(String groupsSpec) {
+    if (groupsSpec == null) {
+      return g -> !g.getHidden();
+    }
+    final Set<String> groups = Arrays.stream(groupsSpec.split(","))
+        .map(String::trim)
+        .filter(s -> !s.isEmpty())
+        .collect(Collectors.toSet());
+    return g -> groups.contains(g.getId()) || groups.contains(g.getName());
   }
 
   private static <K, V> Map<K, V> mapBy(Collection<V> v, Function<V, K> m) {

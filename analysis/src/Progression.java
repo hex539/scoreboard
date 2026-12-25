@@ -38,11 +38,11 @@ public class Progression {
     entireContest = MissingJudgements.ensureJudgements(entireContest);
 
     ScoreboardModelImpl fullModel = ScoreboardModelImpl.newBuilder(entireContest)
-        .filterGroups(Analyser.getGroupPredicate(invocation, entireContest))
+        .filterGroups(ScoreboardModelImpl.groupPredicate(invocation.getGroups()))
         .filterTooLateSubmissions()
         .build();
     ScoreboardModelImpl model = ScoreboardModelImpl.newBuilder(entireContest)
-        .filterGroups(Analyser.getGroupPredicate(invocation, entireContest))
+        .filterGroups(ScoreboardModelImpl.groupPredicate(invocation.getGroups()))
         .withEmptyScoreboard()
         .filterSubmissions(x -> false)
         .build();

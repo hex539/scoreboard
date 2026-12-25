@@ -77,7 +77,7 @@ public class Activity {
     final boolean drawLanguageStats = true;
 
     ScoreboardModelImpl fullModel = ScoreboardModelImpl.newBuilder(entireContest)
-        .filterGroups(Analyser.getGroupPredicate(invocation, entireContest))
+        .filterGroups(ScoreboardModelImpl.groupPredicate(invocation.getGroups()))
         .filterTooLateSubmissions()
         .build();
 

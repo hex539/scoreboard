@@ -99,15 +99,15 @@ public class Executive {
   @Command(name = "scoreboard")
   private void showScoreboard(Invocation invocation) throws Exception {
     ClicsContest entireContest = contestFetcher.fetch();
-    List<ScoreboardRow> scoreboard = entireContest.getScoreboard().getRowsList();
+    ScoreboardModelImpl model = ScoreboardModelImpl.newBuilder(entireContest)
+        .filterGroups(ScoreboardModelImpl.groupPredicate(invocation.getGroups()))
+        .build();
 
     System.out.println(PrettyPrinter.formatScoreboardHeader(
-        entireContest.getProblemsMap().values().stream()
-            .sorted((a, b) -> Integer.compare(a.getOrdinal(), b.getOrdinal()))
-            .collect(Collectors.toList())));
-    for (ScoreboardRow row : scoreboard) {
+        model.getProblemsModel().getProblems()));
+    for (ScoreboardRow row : model.getRanklistModel().getRows()) {
       System.out.println(PrettyPrinter.formatScoreboardRow(
-            entireContest.getTeamsOrThrow(row.getTeamId()), row));
+          model.getTeamsModel().getTeam(row.getTeamId()), row));
     }
   }
 
@@ -116,9 +116,7 @@ public class Executive {
     ClicsContest entireContest = contestFetcher.fetch();
 
     ScoreboardModelImpl fullModel = ScoreboardModelImpl.newBuilder(entireContest)
-        .filterGroups(g -> invocation.getGroups() != null
-            ? invocation.getGroups().equals(g.getName())
-            : !g.getHidden())
+        .filterGroups(ScoreboardModelImpl.groupPredicate(invocation.getGroups()))
         .filterTooLateSubmissions()
         .build();
     ScoreboardModelImpl model = fullModel.toBuilder()
@@ -174,7 +172,8 @@ public class Executive {
     try {
       controller = new EventFeedController(
           contestFetcher,
-          chooseContest(contestFetcher.contests()));
+          chooseContest(contestFetcher.contests()),
+          ScoreboardModelImpl.groupPredicate(invocation.getGroups()));
     } catch (NoSuchElementException e) {
       System.err.println("Event feed is not available.");
       return;
@@ -202,9 +201,7 @@ public class Executive {
   private void showResolver(Invocation invocation) throws Exception {
     ClicsContest entireContest = contestFetcher.fetch();
     ScoreboardModelImpl reference = ScoreboardModelImpl.newBuilder(entireContest)
-        .filterGroups(g -> invocation.getGroups() != null
-            ? invocation.getGroups().equals(g.getName())
-            : !g.getHidden())
+        .filterGroups(ScoreboardModelImpl.groupPredicate(invocation.getGroups()))
         .filterTooLateSubmissions()
         .build();
     ScoreboardModelImpl model = ScoreboardModelImpl.newBuilder(entireContest, reference)

@@ -1,13 +1,9 @@
 package me.hex539.resolver;
 
 import java.nio.ByteBuffer;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import java.util.function.Predicate;
 
 import edu.clics.proto.ClicsProto.*;
 
@@ -52,7 +48,7 @@ public class Executive {
         .thenApplyAsync(ScoreboardModelImpl::newBuilder)
         .thenApplyAsync(b -> b
             .filterTooLateSubmissions()
-            .filterGroups(getGroupFilter(invocation))
+            .filterGroups(ScoreboardModelImpl.groupPredicate(invocation.getGroups()))
             .build())
         .thenApplyAsync(ImmutableScoreboardModel::of);
 
@@ -100,14 +96,5 @@ public class Executive {
       System.err.println("Need one of --url or --path to load a contest.");
       return Optional.empty();
     }
-  }
-
-  private static Predicate<Group> getGroupFilter(Invocation invocation) {
-    final Set<String> groups = invocation.getGroups() != null
-        ? new HashSet<>(Arrays.asList(invocation.getGroups().split(",")))
-        : null;
-    return groups != null
-        ? g -> groups.contains(g.getName()) || groups.contains(g.getId())
-        : g -> !g.getHidden();
   }
 }

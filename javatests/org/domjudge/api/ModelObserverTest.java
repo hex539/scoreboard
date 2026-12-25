@@ -221,6 +221,34 @@ public class ModelObserverTest {
     assertThat(getRankList(model)).containsExactly("Default", "Enabled");
   }
 
+  @Test
+  public void groupFilterHandlesMultiGroupTeamsByIdAndName() {
+    ClicsContest contest = ClicsContest.newBuilder()
+        .putGroups("all", Group.newBuilder().setId("all").setName("All").build())
+        .putGroups("icpc", Group.newBuilder().setId("icpc").setName("ICPC Eligible").build())
+        .putGroups("site-a", Group.newBuilder().setId("site-a").setName("Site A").build())
+        .putTeams("t1", Team.newBuilder()
+            .setId("t1").setName("T1").addGroupIds("all").addGroupIds("icpc").build())
+        .putTeams("t2", Team.newBuilder()
+            .setId("t2").setName("T2").addGroupIds("all").addGroupIds("site-a").build())
+        .build();
+
+    ScoreboardModelImpl byId = ScoreboardModelImpl.newBuilder(contest)
+        .filterGroups(ScoreboardModelImpl.groupPredicate("icpc"))
+        .build();
+    assertThat(getRankList(byId)).containsExactly("T1");
+
+    ScoreboardModelImpl byName = ScoreboardModelImpl.newBuilder(contest)
+        .filterGroups(ScoreboardModelImpl.groupPredicate("Site A"))
+        .build();
+    assertThat(getRankList(byName)).containsExactly("T2");
+
+    ScoreboardModelImpl multi = ScoreboardModelImpl.newBuilder(contest)
+        .filterGroups(ScoreboardModelImpl.groupPredicate("icpc, Site A"))
+        .build();
+    assertThat(getRankList(multi)).containsExactly("T1", "T2");
+  }
+
   private static List<String> getRankList(ScoreboardModel model) {
     final List<ScoreboardRow> rows = new ArrayList<>(model.getRanklistModel().getRows());
     Collections.sort(rows, (a, b) -> Long.compare(a.getRank(), b.getRank()));

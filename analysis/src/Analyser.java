@@ -3,9 +3,7 @@ package me.hex539.analysis;
 import edu.clics.proto.ClicsProto.*;
 import me.hex539.contest.ApiDetective;
 import me.hex539.contest.ContestConfig;
-import java.util.Arrays;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -43,16 +41,6 @@ public class Analyser {
     System.err.println("Need one of --url or --file to load a contest");
     System.exit(1);
     return null;
-  }
-
-  public static Predicate<Group> getGroupPredicate(Invocation invocation, ClicsContest contest) {
-    if (invocation.getGroups() != null) {
-      final Set<String> groupIds =
-          Arrays.stream(invocation.getGroups().split(",")).collect(Collectors.toSet());
-      return (Group group) -> groupIds.contains(group.getId());
-    }
-
-   return (Group group) -> !group.getHidden();
   }
 
   public static Predicate<Group> getMostPopularGroup(ClicsContest contest) {

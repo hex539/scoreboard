@@ -41,7 +41,7 @@ public class ScoreboardWeb {
     entireContest = MissingJudgements.ensureJudgements(entireContest);
 
     ScoreboardModelImpl model = ScoreboardModelImpl.newBuilder(entireContest)
-        .filterGroups(Analyser.getGroupPredicate(invocation, entireContest))
+        .filterGroups(ScoreboardModelImpl.groupPredicate(invocation.getGroups()))
         .filterTooLateSubmissions()
         .build();
 
@@ -219,7 +219,7 @@ public class ScoreboardWeb {
       ClicsContest entireContest,
       ScoreboardModelImpl fullModel) {
     ScoreboardModelImpl model = ScoreboardModelImpl.newBuilder(entireContest)
-        .filterGroups(Analyser.getGroupPredicate(invocation, entireContest))
+        .filterGroups(ScoreboardModelImpl.groupPredicate(invocation.getGroups()))
         .withEmptyScoreboard()
         .filterSubmissions(x -> false)
         .build();

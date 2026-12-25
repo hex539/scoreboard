@@ -9,17 +9,28 @@ import me.hex539.contest.ScoreboardModelImpl;
 import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.NoSuchElementException;
 
 public class EventFeedController {
   public final ScoreboardModelImpl model;
   private final JudgementDispatcher dispatcher;
   private final BlockingQueue<Optional<EventFeedItem>> feed;
+  private final Predicate<Group> groupFilter;
 
   private boolean finished = false;
 
   public EventFeedController(ContestDownloader contestDownloader, Contest contest)
       throws Exception {
+    this(contestDownloader, contest, g -> !g.getHidden());
+  }
+
+  public EventFeedController(
+      ContestDownloader contestDownloader,
+      Contest contest,
+      Predicate<Group> groupFilter)
+      throws Exception {
+    this.groupFilter = groupFilter;
     Optional<BlockingQueue<Optional<EventFeedItem>>> f = contestDownloader.eventFeed(contest);
     if (!f.isPresent()) {
       throw new NoSuchElementException("Event feed is not available.");
@@ -85,7 +96,11 @@ public class EventFeedController {
         updateItem(
             item.getGroupData(),
             item.getOperation(),
-            model.getTeamsModel()::onGroupAdded,
+            g -> {
+              if (groupFilter.test(g)) {
+                model.getTeamsModel().onGroupAdded(g);
+              }
+            },
             model.getTeamsModel()::onGroupRemoved);
       } else if (item.hasOrganizationData()) {
         updateItem(
@@ -97,7 +112,13 @@ public class EventFeedController {
         updateItem(
             item.getTeamData(),
             item.getOperation(),
-            model.getTeamsModel()::onTeamAdded,
+            t -> {
+              if (!t.getHidden()
+                  && (!t.hasEnabled() || t.getEnabled().getValue())
+                  && t.getGroupIdsList().stream().anyMatch(model.getTeamsModel()::containsGroup)) {
+                model.getTeamsModel().onTeamAdded(t);
+              }
+            },
             model.getTeamsModel()::onTeamRemoved);
       } else if (item.hasStateData()) {
       } else if (item.hasSubmissionData()) {
