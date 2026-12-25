@@ -1,0 +1,9 @@
+[package]
+name = "resolver-scene"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+resolver-contest.workspace = true
+resolver-gfx.workspace = true
+skia-safe.workspace = true

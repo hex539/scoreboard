@@ -1,0 +1,53 @@
+[workspace]
+resolver = "2"
+members = [
+    ".",
+    "crates/contest",
+    "crates/gfx",
+    "crates/scene",
+]
+default-members = [
+    ".",
+    "crates/contest",
+    "crates/gfx",
+    "crates/scene",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[workspace.dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+gl = "0.14"
+glutin = "0.32"
+glutin-winit = "0.5"
+prost = "0.13"
+prost-build = "0.13"
+prost-types = "0.13"
+rand = "0.8"
+raw-window-handle = "0.6"
+skia-safe = { version = "0.82", features = ["gl", "textlayout"] }
+winit = "0.30"
+
+resolver-contest = { path = "crates/contest" }
+resolver-gfx = { path = "crates/gfx" }
+resolver-scene = { path = "crates/scene" }
+
+[package]
+name = "scoreboard-resolver"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+gl.workspace = true
+glutin.workspace = true
+glutin-winit.workspace = true
+raw-window-handle.workspace = true
+resolver-contest.workspace = true
+resolver-scene.workspace = true
+skia-safe.workspace = true
+winit.workspace = true

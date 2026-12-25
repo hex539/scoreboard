@@ -1,0 +1,8 @@
+[package]
+name = "resolver-gfx"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+rand.workspace = true
+skia-safe.workspace = true
