@@ -6,14 +6,15 @@ package(default_visibility = ["//visibility:public"])
 
 py_proto_library(
     name = "python",
-    deps = [":proto"],
+    deps = [":clics_v1_proto"],
 )
 
 java_proto_library(
     name = "java",
     deps = [
+        ":clics_v1_proto",
+        ":clics_v2026_01_proto",
         ":container_proto",
-        ":proto",
     ],
 )
 
@@ -22,13 +23,26 @@ proto_library(
     srcs = ["clics_container.proto"],
     visibility = ["//visibility:private"],
     deps = [
-        ":proto",
+        ":clics_v1_proto",
+        ":clics_v2026_01_proto",
     ],
 )
 
 proto_library(
-    name = "proto",
+    name = "clics_v1_proto",
     srcs = ["clics_v1.proto"],
+    visibility = ["//visibility:private"],
+    deps = [
+        ":annotations",
+        "@protobuf//:descriptor_proto",
+        "@protobuf//:duration_proto",
+        "@protobuf//:timestamp_proto",
+    ],
+)
+
+proto_library(
+    name = "clics_v2026_01_proto",
+    srcs = ["clics_v2026_01.proto"],
     visibility = ["//visibility:private"],
     deps = [
         ":annotations",

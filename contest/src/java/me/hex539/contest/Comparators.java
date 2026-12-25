@@ -1,5 +1,6 @@
 package me.hex539.contest;
 
+import com.google.protobuf.util.Durations;
 import edu.clics.proto.ClicsProto.*;
 import java.util.Comparator;
 import me.hex539.contest.model.Teams;
@@ -86,7 +87,7 @@ public class Comparators {
           -row2.getScore().getNumSolved())) != 0) {
         return res;
       }
-      if ((res = Long.compare(
+      if ((res = Durations.compare(
           row1.getScore().getTotalTime(),
           row2.getScore().getTotalTime())) != 0) {
         return res;
@@ -105,7 +106,7 @@ public class Comparators {
     private static long[] getSolvedTimes(ScoreboardRowOrBuilder row) {
       return row.getProblemsList().stream()
           .filter(ScoreboardProblem::getSolved)
-          .mapToLong(ScoreboardProblem::getTime)
+          .mapToLong(sp -> Durations.toNanos(sp.getTime()))
           .sorted()
           .toArray();
     }

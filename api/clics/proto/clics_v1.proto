@@ -2,9 +2,9 @@ syntax = "proto3";
 
 // https://clics.ecs.baylor.edu/index.php/Contest_API#Contests
 
-package proto.clics;
-option java_package = "edu.clics.proto";
-option java_outer_classname = "ClicsProto";
+package proto.clics.v1;
+option java_package = "edu.clics.proto.v1";
+option java_outer_classname = "ClicsV1Proto";
 
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/duration.proto";

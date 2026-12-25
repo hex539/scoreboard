@@ -58,7 +58,7 @@ public class ResolverTest {
     for (int i = 0; i < 51; i++) {
       assertThat(rl.getRow(i)).isEqualTo(reference.getRanklistModel().getRow(i));
       assertThat(rl.getRow(i)).isEqualTo(
-          entireContest.getScoreboard(i).toBuilder().setRank(i + 1).build());
+          entireContest.getScoreboard().getRows(i).toBuilder().setRank(i + 1).build());
     }
   }
 
@@ -98,7 +98,7 @@ public class ResolverTest {
     for (int i = 0; i < 120; i++) {
       assertThat(rl.getRow(i)).isEqualTo(reference.getRanklistModel().getRow(i));
       assertThat(rl.getRow(i)).isEqualTo(
-          entireContest.getScoreboard(i).toBuilder().setRank(i + 1).build());
+          entireContest.getScoreboard().getRows(i).toBuilder().setRank(i + 1).build());
     }
   }
 
@@ -134,11 +134,11 @@ public class ResolverTest {
     verify(observer, times(122)).onTeamRankFinalised(any(), anyInt());
 
     final Ranklist rl = model.getRanklistModel();
-    assertThat(rl.getRows().size()).isEqualTo(entireContest.getScoreboardCount());
-    for (int i = 0; i < entireContest.getScoreboardCount(); i++) {
+    assertThat(rl.getRows().size()).isEqualTo(entireContest.getScoreboard().getRowsCount());
+    for (int i = 0; i < entireContest.getScoreboard().getRowsCount(); i++) {
       assertThat(rl.getRow(i)).isEqualTo(reference.getRanklistModel().getRow(i));
       assertThat(rl.getRow(i)).isEqualTo(
-          entireContest.getScoreboard(i).toBuilder().setRank(i + 1).build());
+          entireContest.getScoreboard().getRows(i).toBuilder().setRank(i + 1).build());
     }
   }
 
@@ -152,7 +152,7 @@ public class ResolverTest {
         .setContest(Contest.newBuilder()
             .setContestDuration(Durations.fromMillis(TimeUnit.HOURS.toMillis(2)))
             .setScoreboardFreezeDuration(Durations.fromMillis(TimeUnit.HOURS.toMillis(1)))
-            .setPenaltyTime(20)
+            .setPenaltyTime(Durations.fromMinutes(20))
             .build())
         .putJudgementTypes("AC", JudgementType.newBuilder().setId("AC").setSolved(true).build())
         .putProblems("A", Problem.newBuilder().setId("A").setLabel("A").setOrdinal(0).build())
@@ -169,13 +169,13 @@ public class ResolverTest {
           .setId(teamId + "s2").setProblemId("B").setTeamId(teamId)
           .setContestTime(Durations.fromMillis(TimeUnit.MINUTES.toMillis(100)))
           .build());
-      ccBuilder.addScoreboard(ScoreboardRow.newBuilder()
+      ccBuilder.getScoreboardBuilder().addRows(ScoreboardRow.newBuilder()
           .setRank(i + 1).setTeamId(teamId)
-          .setScore(ScoreboardScore.newBuilder().setNumSolved(2).setTotalTime(200))
+          .setScore(ScoreboardScore.newBuilder().setNumSolved(2).setTotalTime(Durations.fromMinutes(200)))
           .addProblems(ScoreboardProblem.newBuilder()
-              .setProblemId("A").setNumJudged(1).setSolved(true).setTime(100).build())
+              .setProblemId("A").setNumJudged(1).setSolved(true).setTime(Durations.fromMinutes(100)).build())
           .addProblems(ScoreboardProblem.newBuilder()
-              .setProblemId("B").setNumJudged(1).setSolved(true).setTime(100).build())
+              .setProblemId("B").setNumJudged(1).setSolved(true).setTime(Durations.fromMinutes(100)).build())
           .build());
     }
     final ClicsContest entireContest = ccBuilder.build();

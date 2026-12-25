@@ -1,6 +1,7 @@
 package me.hex539.testing.utils;
 
 import com.google.protobuf.Duration;
+import com.google.protobuf.util.Durations;
 import edu.clics.proto.ClicsProto.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -166,15 +167,19 @@ public final class MockScoreboardModel {
       teams.add(team);
 
       final List<ScoreboardProblem> cols = IntStream.range(0, attempts.length)
-          .mapToObj(i -> ScoreboardProblem.newBuilder()
-              .setProblemId(problems.get(i).getId())
-              .setSolved(attempts[i].startsWith("+"))
-              .setTime(attempts[i].startsWith("+") ? SUBMISSION_TIME : 0)
-              .setNumJudged(
-                  (attempts[i].startsWith("+") || attempts[i].startsWith("?") ? 1 : 0)
-                  + (attempts[i].length() > 1 ? Integer.parseInt(attempts[i].substring(1)) : 0))
-              .setNumPending(attempts[i].startsWith("?") ? 1 : 0)
-              .build())
+          .mapToObj(i -> {
+            ScoreboardProblem.Builder pb = ScoreboardProblem.newBuilder()
+                .setProblemId(problems.get(i).getId())
+                .setSolved(attempts[i].startsWith("+"))
+                .setNumJudged(
+                    (attempts[i].startsWith("+") || attempts[i].startsWith("?") ? 1 : 0)
+                    + (attempts[i].length() > 1 ? Integer.parseInt(attempts[i].substring(1)) : 0))
+                .setNumPending(attempts[i].startsWith("?") ? 1 : 0);
+            if (attempts[i].startsWith("+")) {
+              pb.setTime(Durations.fromMinutes(SUBMISSION_TIME));
+            }
+            return pb.build();
+          })
           .collect(Collectors.toList());
 
       cols.stream()
@@ -190,7 +195,8 @@ public final class MockScoreboardModel {
           .setRank(rows.size() + 1)
           .setScore(ScoreboardScore.newBuilder()
               .setNumSolved((int) cols.stream().filter(ScoreboardProblem::getSolved).count())
-              .setTotalTime((int) cols.stream().mapToLong(c -> c.getSolved() ? c.getTime() : 0).sum())
+              .setTotalTime(Durations.fromSeconds(
+                  cols.stream().mapToLong(c -> c.getSolved() ? c.getTime().getSeconds() : 0L).sum()))
               .build())
           .addAllProblems(cols)
           .build());

@@ -4,6 +4,7 @@ package me.hex539.console;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.google.protobuf.util.Durations;
 import edu.clics.proto.ClicsProto.*;
 
 
@@ -33,7 +34,7 @@ class PrettyPrinter {
         String.format("%-" + MAX_TEAM_NAME_LENGTH + "s\t│ %2d │ %6d ",
             team.getName(),
             Math.max(0, row.getScore().getNumSolved()),
-            Math.max(0, row.getScore().getTotalTime())));
+            Math.max(0, Durations.toMinutes(row.getScore().getTotalTime()))));
     for (ScoreboardProblem p : row.getProblemsList()) {
       boolean hl = (highlightProblem != null && highlightProblem.getId().equals(p.getProblemId()));
       sb.append("│" + (hl ? '[' : ' ') + formatAttempt(p) + (hl ? ']' : ' '));
@@ -55,7 +56,7 @@ class PrettyPrinter {
         problem.getName(),
         jt.getName(),
         row.getScore().getNumSolved(),
-        row.getScore().getTotalTime(),
+        Durations.toMinutes(row.getScore().getTotalTime()),
         row.getRank(),
         formatMiniScoreboardRow(row.getProblemsList()));
   }

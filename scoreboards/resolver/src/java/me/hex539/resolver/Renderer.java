@@ -23,6 +23,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import com.google.auto.value.AutoValue;
+import com.google.protobuf.util.Durations;
 
 import edu.clics.proto.ClicsProto.*;
 
@@ -406,7 +407,7 @@ public class Renderer implements ResolverController.Observer {
           rowX + teamLabelWidth - rowHeight * 0.1,
           rowY + cellMargin,
           (int) (rowHeight / 2.0 - cellMargin),
-          String.format("%4d", score.getTotalTime()),
+          String.format("%4d", Durations.toMinutes(score.getTotalTime())),
           FontRenderer.Alignment.RIGHT);
     }
     glColor3d(1.0, 1.0, 1.0);

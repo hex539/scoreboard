@@ -14,6 +14,7 @@ import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
 import com.google.protobuf.Duration;
 import com.google.protobuf.Timestamp;
+import com.google.protobuf.util.Durations;
 
 import edu.clics.proto.ClicsProto.*;
 
@@ -118,6 +119,11 @@ class Deserializers {
     public Duration deserialize(JsonElement json, Type type, JsonDeserializationContext context)
         throws JsonParseException {
       JsonPrimitive primitive = json.getAsJsonPrimitive();
+      if (primitive.isNumber()) {
+        // Older CLICS versions represent penalty_time, total_time, and problem time as integer
+        // minutes rather than RELTIME strings.
+        return Durations.fromMinutes(primitive.getAsLong());
+      }
       if (primitive.isString()) {
         try {
           return parseIcpcDuration(primitive.getAsString());
@@ -155,6 +161,9 @@ class Deserializers {
           // Throw the exception on the next line.
         }
         throw new DateTimeParseException("Text '" + s + "' could not be parsed", s, 0);
+      } else if (elements.length == 1) {
+        // Some servers quote integer minute values as strings.
+        return Durations.fromMinutes(Long.parseLong(elements[0]));
       } else {
         throw new DateTimeParseException("Text '" + s + "' has wrong number of items", s, 0);
       }

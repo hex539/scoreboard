@@ -8,8 +8,6 @@ import java.util.Map;
 import java.util.Comparator;
 import java.util.stream.Collectors;
 
-import com.google.protobuf.util.Durations;
-
 import edu.clics.proto.ClicsProto.*;
 
 public class MissingJudgements {
@@ -40,7 +38,7 @@ public class MissingJudgements {
 
     Map<String, Problem> problemsByLabel = contest.getProblemsMap();
 
-    for (ScoreboardRow row : contest.getScoreboardList()) {
+    for (ScoreboardRow row : contest.getScoreboard().getRowsList()) {
       for (ScoreboardProblem prob : row.getProblemsList()) {
         final boolean solved = prob.getSolved();
         long failed = prob.getNumJudged() - (solved ? 1 : 0);
@@ -57,7 +55,8 @@ public class MissingJudgements {
           if (failed > 0) {
             j.setJudgementTypeId(contest.getJudgementTypesOrThrow("WA").getId());
             failed--;
-          } else if (solved && prob.getTime() == sub.getContestTime().getSeconds() / 60) {
+          } else if (solved
+              && Durations.toMinutes(prob.getTime()) == Durations.toMinutes(sub.getContestTime())) {
             j.setJudgementTypeId(contest.getJudgementTypesOrThrow("AC").getId());
           } else {
             j.setJudgementTypeId(contest.getJudgementTypesOrThrow("CE").getId());

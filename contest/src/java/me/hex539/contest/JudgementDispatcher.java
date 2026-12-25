@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 
+import com.google.protobuf.util.Durations;
 import edu.clics.proto.ClicsProto.*;
 import me.hex539.contest.model.Judge;
 import me.hex539.contest.model.Problems;
@@ -152,16 +153,18 @@ public class JudgementDispatcher {
     final ScoreboardScore oldScore = model.getRanklistModel().getScore(team);
     final boolean attemptsChanged = !attempts.equals(oldAttempts);
 
+    final long penaltySeconds = model.getContest().getPenaltyTime().getSeconds();
     final ScoreboardScore newScore = !attemptsChanged
         ? oldScore
         : ScoreboardScore.newBuilder()
             .setNumSolved(oldScore.getNumSolved()
                 + (attempts.getSolved() ? 1 : 0)
                 - (oldAttempts.getSolved() ? 1 : 0))
-            .setTotalTime(oldScore.getTotalTime()
-                + (attempts.getSolved() ? attempts.getTime() : 0)
-                - (oldAttempts.getSolved() ? oldAttempts.getTime() : 0)
-                + (newPenaltyCount[0] - oldPenaltyCount[0]) * model.getContest().getPenaltyTime())
+            .setTotalTime(Durations.fromSeconds(
+                oldScore.getTotalTime().getSeconds()
+                + (attempts.getSolved() ? attempts.getTime().getSeconds() : 0L)
+                - (oldAttempts.getSolved() ? oldAttempts.getTime().getSeconds() : 0L)
+                + (newPenaltyCount[0] - oldPenaltyCount[0]) * penaltySeconds))
             .build();
 
     final boolean scoreChanged = attemptsChanged && !newScore.equals(oldScore);
@@ -230,8 +233,8 @@ public class JudgementDispatcher {
           .setNumJudged(penaltyCount + 1)
           .setNumPending(0)
           .setSolved(true)
-          .setTime(
-              judge.getSubmission(solvedAt.getSubmissionId()).getContestTime().getSeconds() / 60)
+          .setTime(Durations.fromMinutes(Durations.toMinutes(
+              judge.getSubmission(solvedAt.getSubmissionId()).getContestTime())))
           .build();
     } else {
       // Show submissions with only compiler error as -1, to be consistent with real scoreboards

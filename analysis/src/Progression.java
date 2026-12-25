@@ -1,6 +1,7 @@
 package me.hex539.analysis;
 
 import com.google.protobuf.Duration;
+import com.google.protobuf.util.Durations;
 import edu.clics.proto.ClicsProto.*;
 import java.util.function.Function;
 import java.util.HashMap;
@@ -164,10 +165,11 @@ public class Progression {
       if (!verdict.getSolved()) {
         return;
       }
+      final long solveMinute = Durations.toMinutes(verdict.getTime());
       problemScoreProgression.get(verdict.getProblemId()).put(
-          verdict.getTime(),
+          solveMinute,
           verdict);
-      solvedAt.put(verdict.getProblemId(), verdict.getTime());
+      solvedAt.put(verdict.getProblemId(), solveMinute);
     }
 
     private long rankAt(final long minute) {
@@ -219,8 +221,8 @@ public class Progression {
             + suffix[Math.min(suffix.length - 1, (int) (row.getRank() % 10))]
             + " place, "
             + row.getScore().getNumSolved()
-            + " solved, "+
-            + row.getScore().getTotalTime()
+            + " solved, "
+            + Durations.toMinutes(row.getScore().getTotalTime())
             + " penalty";
       }
     }

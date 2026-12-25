@@ -7,6 +7,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.protobuf.Duration;
 import com.google.protobuf.Timestamp;
+import com.google.protobuf.util.Durations;
 
 import edu.clics.proto.ClicsProto;
 import edu.clics.proto.ClicsProto.*;
@@ -214,5 +215,28 @@ public class RestTest {
     assertThat(event.getOperation()).isEqualTo(EventFeedItem.Operation.create);
 
     assertThat(new ClicsRest.GsonSingleton().get().toJson(event)).isEqualTo(json.toString());
+  }
+
+  @Test
+  public void parseContest_supportsLegacyIntAndReltimePenaltyTime() throws Exception {
+    JsonObject v1Contest = new JsonObject();
+    v1Contest.addProperty("id", "c1");
+    v1Contest.addProperty("name", "Legacy Contest");
+    v1Contest.addProperty("duration", "5:00:00");
+    v1Contest.addProperty("penalty_time", 20);
+
+    server.enqueue(new MockResponse().setBody(v1Contest.toString()));
+    Contest parsedV1 = client.getContest("c1").get();
+    assertThat(parsedV1.getPenaltyTime()).isEqualTo(Durations.fromMinutes(20));
+
+    JsonObject v2026Contest = new JsonObject();
+    v2026Contest.addProperty("id", "c2");
+    v2026Contest.addProperty("name", "CLICS 2026 Contest");
+    v2026Contest.addProperty("duration", "5:00:00");
+    v2026Contest.addProperty("penalty_time", "0:20:00");
+
+    server.enqueue(new MockResponse().setBody(v2026Contest.toString()));
+    Contest parsedV2026 = client.getContest("c2").get();
+    assertThat(parsedV2026.getPenaltyTime()).isEqualTo(Durations.fromMinutes(20));
   }
 }

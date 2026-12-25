@@ -11,6 +11,7 @@ java_library(
         "//contest:immutable",
         "//contest:model",
         "@protobuf//:protobuf_java",
+        "@protobuf//:protobuf_java_util",
     ],
 )
 
@@ -28,6 +29,7 @@ java_test(
         "//contest:model",
         "//contest:mutable",
         "@protobuf//:protobuf_java",
+        "@protobuf//:protobuf_java_util",
         "@maven//:com_google_truth_truth",
         "@maven//:org_mockito_mockito_core",
     ],
@@ -62,6 +64,7 @@ java_test(
         "//api/clics",
         "//api/clics/proto:java",
         "@protobuf//:protobuf_java",
+        "@protobuf//:protobuf_java_util",
         "@maven//:com_google_code_gson_gson",
         "@maven//:com_google_truth_truth",
         "@maven//:com_squareup_okhttp3_mockwebserver",

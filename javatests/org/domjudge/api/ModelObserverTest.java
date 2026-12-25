@@ -1,5 +1,6 @@
 package org.domjudge.api;
 
+import com.google.protobuf.util.Durations;
 import edu.clics.proto.ClicsProto.*;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -61,7 +62,7 @@ public class ModelObserverTest {
             .setNumJudged(1)
             .setNumPending(0)
             .setSolved(true)
-            .setTime(2)
+            .setTime(Durations.fromMinutes(2))
             .build()));
     assertThat(model.getJudgeModel().getJudgements()).hasSize(4);
   }

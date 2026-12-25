@@ -12,6 +12,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.google.auto.value.AutoValue;
+import com.google.protobuf.util.Durations;
 import edu.clics.proto.ClicsProto;
 import java.util.ArrayList;
 import java.util.List;
@@ -152,6 +153,7 @@ public class ScoreboardRowView extends LinearLayout {
     }
 
     ((TextView) findViewById(R.id.team_score)).setText("" + rowInfo.getRow().getScore().getNumSolved());
-    ((TextView) findViewById(R.id.team_time)).setText("" + rowInfo.getRow().getScore().getTotalTime());
+    ((TextView) findViewById(R.id.team_time))
+        .setText("" + Durations.toMinutes(rowInfo.getRow().getScore().getTotalTime()));
   }
 }

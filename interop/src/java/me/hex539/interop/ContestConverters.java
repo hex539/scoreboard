@@ -2,6 +2,7 @@ package me.hex539.interop;
 
 import com.google.protobuf.Duration;
 import com.google.protobuf.Timestamp;
+import com.google.protobuf.util.Durations;
 import edu.clics.proto.ClicsProto;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,8 +28,10 @@ public class ContestConverters {
     return ClicsProto.ClicsContest.newBuilder()
         .setContest(
             U.toClics(dom.getContest()))
-        .addAllScoreboard(
-            U.toClics(dom.getScoreboardList(), dom.getProblemsList()))
+        .setScoreboard(
+            ClicsProto.Scoreboard.newBuilder()
+                .addAllRows(U.toClics(dom.getScoreboardList(), dom.getProblemsList()))
+                .build())
         .putAllJudgementTypes(
             map(dom.getJudgementTypesList(), U::toClics, ClicsProto.JudgementType::getId))
         .putAllLanguages(
@@ -78,7 +81,7 @@ public class ContestConverters {
         .setId("" + dom.getId())
         .setName("" + dom.getName())
         .setFormalName(dom.getName())
-        .setPenaltyTime(PENALTY_TIME);
+        .setPenaltyTime(Durations.fromMinutes(PENALTY_TIME));
 
     if (dom.hasStart()) {
       bob.setStartTime(Timestamp.newBuilder().setSeconds(dom.getStart().getValue()));
@@ -243,7 +246,7 @@ public class ContestConverters {
   public static ClicsProto.ScoreboardScore toClics(DomjudgeProto.ScoreboardScore dom) {
     return ClicsProto.ScoreboardScore.newBuilder()
         .setNumSolved((int) dom.getNumSolved())
-        .setTotalTime((long) dom.getTotalTime())
+        .setTotalTime(Durations.fromMinutes(dom.getTotalTime()))
         .build();
   }
 
@@ -256,7 +259,7 @@ public class ContestConverters {
         .setNumPending((int) sp.getNumPending())
         .setSolved(sp.getSolved());
     if (sp.hasTime()) {
-        bob.setTime(sp.getTime().getValue());
+        bob.setTime(Durations.fromMinutes(sp.getTime().getValue()));
     }
     return bob.build();
   }

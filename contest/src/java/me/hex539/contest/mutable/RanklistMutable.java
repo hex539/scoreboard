@@ -1,6 +1,7 @@
 package me.hex539.contest.mutable;
 
 import com.google.auto.value.AutoValue;
+import com.google.protobuf.util.Durations;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -145,7 +146,8 @@ public abstract class RanklistMutable implements Ranklist, Ranklist.Observer, Te
     final ScoreboardProblem orig = row.getProblems(idx);
 
     // If solve status or time change, sort order can also change.
-    final boolean resort = upd.getSolved() != orig.getSolved() || upd.getTime() != orig.getTime();
+    final boolean resort =
+        upd.getSolved() != orig.getSolved() || !upd.getTime().equals(orig.getTime());
 
     if (resort) removeRow(row);
     row.setProblems(idx, upd);
@@ -228,7 +230,7 @@ public abstract class RanklistMutable implements Ranklist, Ranklist.Observer, Te
         .setTeamId(team.getId())
         .setScore(ScoreboardScore.newBuilder()
             .setNumSolved(0)
-            .setTotalTime(0)
+            .setTotalTime(Durations.ZERO)
             .build())
         .addAllProblems(pm.getProblems().stream()
             .map(p -> ScoreboardProblem.newBuilder().setProblemId(p.getId()).build())
