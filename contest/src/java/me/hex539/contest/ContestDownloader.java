@@ -50,6 +50,11 @@ public class ContestDownloader {
       }
     }
 
+    if ((source.hasClicsApi() || source.hasDomjudge3Api()) && !source.hasAuthentication()) {
+      System.err.println(
+          "Warning: no credentials supplied; judgements/frozen data may be missing.");
+    }
+
     if (source.hasClicsApi()) {
       final ClicsRest api = getClicsRestApi();
       return source.getContestId().length() > 0

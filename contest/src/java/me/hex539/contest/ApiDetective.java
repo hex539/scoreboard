@@ -2,14 +2,17 @@ package me.hex539.contest;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import me.hex539.contest.ContestConfig;
@@ -47,7 +50,7 @@ public final class ApiDetective {
       String baseUrl,
       @Nullable String username,
       @Nullable String password) {
-    List<CompletableFuture<ContestConfig.Source>> attempts = new ArrayList<>();
+    List<CompletableFuture<ProbeResult>> attempts = new ArrayList<>();
 
     final OkHttpClient client = new OkHttpClient.Builder()
       .connectTimeout(10, TimeUnit.SECONDS)
@@ -60,58 +63,81 @@ public final class ApiDetective {
         ? new Request.Builder().header("Authorization", Credentials.basic(username, password))
         : new Request.Builder();
 
-    List<String> probePaths = new ArrayList<>();
     try {
       for (String domjudge: DOMJUDGE_BASES) {
         for (String api : APIV3_BASES) {
           final String path = domjudge + api;
-          final String url = baseUrl + path;
-          probePaths.add(path + "/categories");
-          attempts.add(CompletableFuture.supplyAsync(() -> canaryApiV3(client, requestBuilder, url)));
+          attempts.add(probeAsync(path + "/categories",
+              () -> canaryApiV3(client, requestBuilder, baseUrl + path)));
         }
         for (String api : CLICS_BASES) {
           final String path = domjudge + api;
-          final String url = baseUrl + path;
-          probePaths.add(path + "/contests");
-          attempts.add(CompletableFuture.supplyAsync(() -> canaryClics(client, requestBuilder, url)));
+          attempts.add(probeAsync(path + "/contests",
+              () -> canaryClics(client, requestBuilder, baseUrl + path)));
         }
       }
 
-      Map<String, List<String>> failuresByReason = new LinkedHashMap<>();
-      List<ContestConfig.Source> results = new ArrayList<>();
-      for (int i = 0; i < attempts.size(); i++) {
-        try {
-          ContestConfig.Source source = attempts.get(i).get();
-          if (source != null) {
-            results.add(source);
-          }
-        } catch (Exception e) {
-          Throwable cause = e.getCause() != null ? e.getCause() : e;
-          String reason = cause instanceof HttpStatusException
-              ? cause.getMessage()
-              : cause.getClass().getSimpleName()
-                  + (cause.getMessage() != null ? ": " + cause.getMessage() : "");
-          failuresByReason.computeIfAbsent(reason, k -> new ArrayList<>()).add(probePaths.get(i));
-        }
-      }
-      if (results.isEmpty() && !failuresByReason.isEmpty()) {
-        System.err.println("Probe failures for " + baseUrl + ":");
-        failuresByReason.entrySet().stream()
-            .sorted((a, b) -> Boolean.compare(
-                "HTTP 404".equals(a.getKey()),
-                "HTTP 404".equals(b.getKey())))
-            .forEach(entry -> {
-              List<String> paths = entry.getValue();
-              String detail = paths.size() <= 3
-                  ? String.join(", ", paths)
-                  : paths.size() + " endpoints";
-              System.err.println("  " + entry.getKey() + ": " + detail);
-            });
+      List<ProbeResult> probes = attempts.stream()
+          .map(CompletableFuture::join)
+          .collect(Collectors.toList());
+      List<ContestConfig.Source> results = probes.stream()
+          .map(p -> p.source)
+          .filter(Objects::nonNull)
+          .collect(Collectors.toList());
+
+      if (results.isEmpty()) {
+        logProbeFailures(baseUrl, username != null || password != null, probes);
       }
       return results.stream();
     } finally {
       client.dispatcher().executorService().shutdown();
       client.connectionPool().evictAll();
+    }
+  }
+
+  private static CompletableFuture<ProbeResult> probeAsync(
+      String path, Supplier<ContestConfig.Source> probe) {
+    return CompletableFuture.supplyAsync(probe)
+        .handle((source, error) -> new ProbeResult(path, source, unwrap(error)));
+  }
+
+  private static Throwable unwrap(@Nullable Throwable error) {
+    return (error instanceof CompletionException && error.getCause() != null)
+        ? error.getCause()
+        : error;
+  }
+
+  private static void logProbeFailures(
+      String baseUrl, boolean hasCredentials, List<ProbeResult> probes) {
+    List<ProbeResult> failures = probes.stream()
+        .filter(p -> p.error != null)
+        .collect(Collectors.toList());
+    if (failures.isEmpty()) {
+      return;
+    }
+
+    System.err.println("Probe failures for " + baseUrl + ":");
+    failures.stream()
+        .collect(Collectors.groupingBy(
+            ProbeResult::reason,
+            LinkedHashMap::new,
+            Collectors.mapping(p -> p.path, Collectors.toList())))
+        .entrySet().stream()
+        .sorted(Comparator.comparing(e -> "HTTP 404".equals(e.getKey())))
+        .map(e -> "  " + e.getKey() + ": "
+            + (e.getValue().size() <= 3
+                ? String.join(", ", e.getValue())
+                : e.getValue().size() + " endpoints"))
+        .forEach(System.err::println);
+
+    if (failures.stream().anyMatch(ProbeResult::isAuthError)) {
+      System.err.println(hasCredentials
+          ? "Authentication failed; check --username and --password."
+          : "Authentication required; try passing --username and --password.");
+    } else if (failures.stream().allMatch(ProbeResult::isClientError)) {
+      System.err.println(hasCredentials
+          ? "No API found; check the URL, --username, and --password."
+          : "No public API found; try passing --username and --password.");
     }
   }
 
@@ -191,9 +217,46 @@ public final class ApiDetective {
     return 0;
   }
 
+  private static final class ProbeResult {
+    final String path;
+    @Nullable final ContestConfig.Source source;
+    @Nullable final Throwable error;
+
+    ProbeResult(String path, @Nullable ContestConfig.Source source, @Nullable Throwable error) {
+      this.path = path;
+      this.source = source;
+      this.error = error;
+    }
+
+    Optional<Integer> httpCode() {
+      return error instanceof HttpStatusException
+          ? Optional.of(((HttpStatusException) error).code)
+          : Optional.empty();
+    }
+
+    boolean isAuthError() {
+      return httpCode().filter(c -> c == 401 || c == 403 || c == 407).isPresent();
+    }
+
+    boolean isClientError() {
+      return httpCode().filter(c -> c >= 400 && c < 500).isPresent();
+    }
+
+    String reason() {
+      if (error instanceof HttpStatusException) {
+        return error.getMessage();
+      }
+      return error.getClass().getSimpleName()
+          + (error.getMessage() != null ? ": " + error.getMessage() : "");
+    }
+  }
+
   private static final class HttpStatusException extends IOException {
+    final int code;
+
     HttpStatusException(int code) {
       super("HTTP " + code);
+      this.code = code;
     }
   }
 }
