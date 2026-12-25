@@ -31,6 +31,20 @@ java_binary(
     ],
 )
 
+java_binary(
+    name = "resolver",
+    srcs = [
+        "src/Invocation.java",
+        "src/ResolverWeb.java",
+    ],
+    main_class = "me.hex539.analysis.ResolverWeb",
+    resources = glob(["res/**"]),
+    deps = [
+        ":common",
+        "//third_party/org/jtwig",
+    ],
+)
+
 COMMON_DEPS = [
     "@maven//:com_lexicalscope_jewelcli_jewelcli",
     "@protobuf//:protobuf_java",

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ contestName }}</title>
+  <style>
+    body { margin: 0; background: #0a0b10; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; user-select: none; }
+    #header, #footer {
+      position: absolute; left: 0; width: 100%; box-sizing: border-box; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0 30px; background: rgba(10, 11, 16, 0.95);
+    }
+    #header { top: 0; height: 80px; border-bottom: 2px solid rgba(255, 255, 255, 0.05); }
+    #header h1 {
+      margin: 0; font-size: 24px; letter-spacing: 0.5px;
+      background: linear-gradient(135deg, #fff, #a0a5b5);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    #header .subtitle { font-size: 14px; color: #65697a; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
+    #status {
+      font-size: 16px; font-weight: 600; padding: 8px 16px; border-radius: 20px;
+      text-transform: uppercase; letter-spacing: 0.5px;
+      color: #ff9800; background: rgba(255, 152, 0, 0.1); border: 1px solid rgba(255, 152, 0, 0.2);
+    }
+    #status.ok { color: #4caf50; background: rgba(76, 175, 80, 0.1); border-color: rgba(76, 175, 80, 0.2); }
+    #status.fail { color: #f44336; background: rgba(244, 67, 54, 0.1); border-color: rgba(244, 67, 54, 0.2); }
+    #status.done { color: #ffd700; background: rgba(255, 215, 0, 0.1); border-color: rgba(255, 215, 0, 0.2); }
+    #status:empty { display: none; }
+    #footer { bottom: 0; height: 60px; border-top: 1px solid rgba(255, 255, 255, 0.05); font-size: 14px; color: #7a7e8e; }
+    .key { background: #1e202b; border: 1px solid #3f4257; border-radius: 4px; padding: 2px 6px; font-family: monospace; color: #e2e4e9; font-weight: bold; }
+    canvas { position: absolute; inset: 0; display: block; }
+  </style>
+</head>
+<body>
+  <div id="header">
+    <div>
+      <h1>{{ contestName }}</h1>
+      <div class="subtitle">Scoreboard Freeze Resolver</div>
+    </div>
+    <div id="status"></div>
+  </div>
+  <canvas id="c"></canvas>
+  <div id="footer">
+    <div>Navigate with <span class="key">&larr; LEFT</span> and <span class="key">&rarr; RIGHT</span> / <span class="key">SPACE</span></div>
+    <div id="progress">Step: 0 / 0</div>
+  </div>
+  <script>
+    const PENALTY = {{ penaltyMinutes }};
+    const PROBLEMS = [{% for l in problems %}"{{ l | escape('js') }}",{% endfor %}];
+    const TEAMS = [
+{% for t in teams %}      ["{{ t.id | escape('js') }}","{{ t.name | escape('js') }}","{{ t.org | escape('js') }}",{{ t.solved }},{{ t.penalty }},[{% for p in t.problems %}{% if (p.empty) %}0{% else %}[{{ p.solved }},{{ p.attempts }},{{ p.pending }},{{ p.willSolve }},{{ p.solveTime }},{{ p.finalAttempts }}]{% endif %},{% endfor %}]],
+{% endfor %}    ].map(([id, name, org, solved, penalty, probs]) => ({
+      id, name, org, solved, penalty, rank: 0,
+      probs: probs.map(p => p
+        ? { s: !!p[0], a: p[1], p: !!p[2], w: !!p[3], t: p[4], f: p[5] }
+        : { s: false, a: 0, p: false, w: false, t: 0, f: 0 })
+    }));
+
+    const cmp = (a, b) => (b.solved - a.solved) || (a.penalty - b.penalty) || a.name.localeCompare(b.name);
+    const clone = sb => sb.map(t => ({ ...t, probs: t.probs.map(p => ({ ...p })) }));
+    const rankSort = sb => { sb.sort(cmp); sb.forEach((t, i) => t.rank = i + 1); };
+
+    function generateSteps(initial) {
+      const sb = clone(initial);
+      rankSort(sb);
+      const steps = [{ team: null, col: -1, fin: sb.length + 1, rev: false, sb: clone(sb), desc: "", cls: "" }];
+      const done = new Set();
+
+      while (done.size < sb.length) {
+        const team = [...sb].reverse().find(t => !done.has(t.id));
+        if (!team) break;
+        const col = team.probs.findIndex(p => p.p && !p.s);
+        if (col === -1) {
+          done.add(team.id);
+          const fin = sb.length - done.size + 2;
+          steps.push({ team: team.id, col: -1, fin, rev: false, sb: clone(sb), desc: `Rank ${fin - 1} finalised.`, cls: "" });
+        } else {
+          const fin = sb.length - done.size + 1;
+          const label = PROBLEMS[col];
+          steps.push({ team: team.id, col, fin, rev: false, sb: clone(sb), desc: `Checking Problem ${label}`, cls: "" });
+
+          const cell = team.probs[col];
+          cell.p = false;
+          if (cell.w) {
+            cell.s = true;
+            cell.a = cell.f;
+            team.solved++;
+            team.penalty += cell.t + PENALTY * (cell.f - 1);
+          } else {
+            cell.a = Math.max(1, cell.f);
+          }
+          rankSort(sb);
+          steps.push({
+            team: team.id, col, fin, rev: true, sb: clone(sb),
+            desc: cell.w ? `Solved Problem ${label}!` : `Failed Problem ${label}.`,
+            cls: cell.w ? "ok" : "fail"
+          });
+        }
+      }
+      steps.push({ team: null, col: -1, fin: 1, rev: false, sb: clone(sb), desc: "Scoreboard is final!", cls: "done" });
+      return steps;
+    }
+
+    const steps = generateSteps(TEAMS);
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    const statusEl = document.getElementById("status");
+    const progressEl = document.getElementById("progress");
+    const posMap = Object.fromEntries(TEAMS.map(t => [t.id, { y: null, ty: null }]));
+
+    let idx = 0, width = 0, height = 0, sbWidth = 0, scale = 1;
+    let scrollY = null, raf = null, lastT;
+    let particles = [];
+
+    function schedule() { if (raf === null) raf = requestAnimationFrame(animate); }
+
+    function spawn(x, y, color, n) {
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, v = 15 + Math.random() * 250;
+        particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 25, color, alpha: 1.5, decay: 1 + Math.random() * 2, size: 2 + Math.random() * 4 });
+      }
+    }
+
+    function layout() {
+      const startX = (width - sbWidth) / 2;
+      const cellW = (sbWidth - 530 * scale - (PROBLEMS.length - 1) * 6 * scale) / PROBLEMS.length;
+      return { startX, cellW };
+    }
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      sbWidth = width - 60;
+      scale = sbWidth / 1400;
+      Object.values(posMap).forEach(p => p.y = p.ty = null);
+      scrollY = null;
+      schedule();
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function go(nextIdx) {
+      const prev = idx;
+      idx = Math.max(0, Math.min(steps.length - 1, nextIdx));
+      const step = steps[idx];
+      statusEl.textContent = step.desc;
+      statusEl.className = step.cls;
+      progressEl.textContent = `Step: ${idx} / ${steps.length - 1}`;
+      if (idx > prev && step.col >= 0 && step.rev && posMap[step.team]?.y != null) {
+        const { startX, cellW } = layout();
+        const solved = step.sb.find(t => t.id === step.team).probs[step.col].s;
+        spawn(startX + 530 * scale + step.col * (cellW + 6 * scale) + cellW / 2,
+              posMap[step.team].y + 20 * scale, solved ? "#4caf50" : "#f44336", solved ? 320 : 160);
+      }
+      schedule();
+    }
+
+    window.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); go(idx + 1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); go(idx - 1); }
+      else if (e.key === "f") { e.preventDefault(); go(steps.length - 1); }
+    });
+
+    const MEDAL = { 1: "#ffd700", 2: "#c0c0c0", 3: "#cd7f32" };
+
+    function animate(now) {
+      raf = null;
+      const dt = Math.min(0.1, lastT !== undefined ? (now - lastT) / 1000 : 0);
+      lastT = now;
+      let moving = false;
+
+      const step = steps[idx];
+      const rowH = 45 * scale, topY = 120 * scale;
+      const targetScroll = Math.max(1, step.fin - 10) * rowH;
+      if (scrollY === null) {
+        scrollY = targetScroll;
+      } else {
+        const v = (targetScroll - scrollY) * 4;
+        if (Math.abs(v) > 1) { scrollY += v * dt; moving = true; } else scrollY = targetScroll;
+      }
+
+      for (const st of step.sb) {
+        const p = posMap[st.id];
+        p.ty = topY + st.rank * rowH - scrollY;
+        if (p.y === null) p.y = p.ty;
+        else if (p.y < -50 && p.ty > 0) p.y = -50;
+        const v = Math.max(-400, Math.min(400, (p.ty - p.y) * 20));
+        if (Math.abs(v) > 1) { p.y += v * dt; moving = true; } else p.y = p.ty;
+      }
+
+      ctx.fillStyle = "#090a0f";
+      ctx.fillRect(0, 0, width, height);
+
+      if (step.team && posMap[step.team].y !== null) {
+        const cy = posMap[step.team].y + 20 * scale;
+        const g = ctx.createRadialGradient(width / 2, cy, 10 * scale, width / 2, cy, width / 1.5);
+        g.addColorStop(0, "rgba(0, 136, 204, 0.08)");
+        g.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      const { startX, cellW } = layout();
+      ctx.textBaseline = "middle";
+
+      for (let i = step.sb.length - 1; i >= 0; i--) {
+        const st = step.sb[i], y = posMap[st.id].y;
+        if (y === null || y < -75 || y > height) continue;
+        const focused = step.team === st.id;
+
+        ctx.save();
+        ctx.fillStyle = focused ? "rgba(0, 136, 204, 0.18)" : (st.rank % 2 === 0 ? "#111219" : "#151622");
+        ctx.strokeStyle = focused ? "rgba(0, 136, 204, 0.5)" : "rgba(255, 255, 255, 0.03)";
+        ctx.lineWidth = focused ? 1.5 * scale : 1;
+        if (focused) { ctx.shadowBlur = 15 * scale; ctx.shadowColor = "rgba(0, 136, 204, 0.3)"; }
+        ctx.beginPath();
+        ctx.roundRect(startX, y, sbWidth, 40 * scale, 6 * scale);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.textAlign = "center";
+        ctx.font = `bold ${Math.round(15 * scale)}px monospace`;
+        ctx.fillStyle = MEDAL[st.rank] || "#8e92a4";
+        ctx.fillText(st.rank, startX + 30 * scale, y + 20 * scale);
+
+        ctx.textAlign = "left";
+        ctx.font = `bold ${Math.round(15 * scale)}px sans-serif`;
+        ctx.fillStyle = focused ? "#fff" : "#e2e4e9";
+        ctx.fillText(st.name, startX + 70 * scale, y + 13 * scale);
+        ctx.font = `${Math.round(11 * scale)}px sans-serif`;
+        ctx.fillStyle = focused ? "#a0c0e5" : "#6f7385";
+        ctx.fillText(st.org || "Independent", startX + 70 * scale, y + 29 * scale);
+
+        ctx.textAlign = "right";
+        ctx.font = `bold ${Math.round(16 * scale)}px monospace`;
+        ctx.fillStyle = "#e2e4e9";
+        ctx.fillText(st.solved, startX + 440 * scale, y + 20 * scale);
+        ctx.font = `${Math.round(13 * scale)}px monospace`;
+        ctx.fillStyle = "#7a7e8e";
+        ctx.fillText(st.penalty, startX + 510 * scale, y + 20 * scale);
+
+        ctx.textAlign = "center";
+        ctx.font = `bold ${Math.round(13 * scale)}px monospace`;
+        st.probs.forEach((p, c) => {
+          const cx = startX + 530 * scale + c * (cellW + 6 * scale), cy = y + 4 * scale, ch = 32 * scale;
+          const hl = focused && step.col === c;
+          let bg = "#1a1b24", text = "", fg = "#7a7e8e";
+          if (p.s) { bg = "#2e7d32"; text = "✔ " + p.a; fg = "#fff"; }
+          else if (p.p) { bg = "#3f3fff"; text = "?"; fg = "#fff"; }
+          else if (p.a > 0) { bg = "#c62828"; text = "✗ " + p.a; fg = "#fff"; }
+
+          ctx.save();
+          if (hl) {
+            ctx.shadowBlur = 12 * scale;
+            ctx.shadowColor = "#fff";
+            if (!step.rev) { bg = "#fff"; fg = "#000"; }
+          }
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.roundRect(cx, cy, cellW, ch, 4 * scale);
+          ctx.fill();
+          if (hl && !step.rev) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5 * scale; ctx.stroke(); }
+          if (text) { ctx.fillStyle = fg; ctx.fillText(text, cx + cellW / 2, cy + ch / 2); }
+          ctx.restore();
+        });
+      }
+
+      if (idx === steps.length - 1 && Math.random() < 0.2) spawn(Math.random() * width, 0, "#ffd700", 6);
+      particles = particles.filter(p => {
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 100 * dt; p.alpha -= p.decay * dt;
+        if (p.alpha <= 0) return false;
+        ctx.globalAlpha = Math.min(1, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+        moving = true;
+        return true;
+      });
+      ctx.globalAlpha = 1;
+
+      if (moving) schedule(); else lastT = undefined;
+    }
+
+    go(0);
+  </script>
+</body>
+</html>
