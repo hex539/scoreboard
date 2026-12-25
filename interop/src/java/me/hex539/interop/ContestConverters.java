@@ -164,6 +164,9 @@ public class ContestConverters {
     if (dom.hasCategory()) {
       b.addGroupIds("" + dom.getCategory().getValue());
     }
+    if (dom.hasEnabled()) {
+      b.setEnabled(dom.getEnabled());
+    }
     return b.build();
   }
 

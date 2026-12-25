@@ -239,4 +239,26 @@ public class RestTest {
     Contest parsedV2026 = client.getContest("c2").get();
     assertThat(parsedV2026.getPenaltyTime()).isEqualTo(Durations.fromMinutes(20));
   }
+
+  @Test
+  public void parseEventFeed_teamEnabledAndHidden() throws Exception {
+    JsonObject data = new JsonObject();
+    data.addProperty("id", "345");
+    data.addProperty("name", "Disabled Team");
+    data.addProperty("enabled", 0);
+    data.addProperty("hidden", true);
+
+    JsonObject json = new JsonObject();
+    json.addProperty("id", "32063");
+    json.addProperty("type", "teams");
+    json.addProperty("op", "create");
+    json.add("data", data);
+
+    server.enqueue(new MockResponse().setBody(json.toString()));
+
+    EventFeedItem event = client.eventFeed(contest).get().poll(1, SECONDS).get();
+    assertThat(event.getTeamData().hasEnabled()).isTrue();
+    assertThat(event.getTeamData().getEnabled().getValue()).isFalse();
+    assertThat(event.getTeamData().getHidden()).isTrue();
+  }
 }

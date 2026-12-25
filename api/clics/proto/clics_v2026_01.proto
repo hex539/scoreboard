@@ -8,6 +8,7 @@ option java_outer_classname = "ClicsProto";
 
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/duration.proto";
+import "google/protobuf/wrappers.proto";
 import "api/clics/proto/annotations.proto";
 
 // Endpoint: none. Used for storage.
@@ -133,6 +134,8 @@ message Team {
   repeated Media videos = 8 [(js.serialized_name) = "video", json_name = 'video'];
   repeated Media desktop_stream = 9 [(js.serialized_name) = "desktop", json_name = 'desktop'];
   repeated Media webcam_stream = 10 [(js.serialized_name) = "webcam", json_name = 'webcam'];
+  bool hidden = 11;
+  google.protobuf.BoolValue enabled = 12;
 }
 
 message TeamLocation {

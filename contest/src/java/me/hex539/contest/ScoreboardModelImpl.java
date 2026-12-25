@@ -73,10 +73,12 @@ public abstract class ScoreboardModelImpl implements ScoreboardModel, Scoreboard
     private Predicate<Submission> submissionFilter =
         x -> getTeamsModel().get().containsTeam(x.getTeamId());
     private Predicate<Team> teamFilter =
-        x -> x.getGroupIdsList().stream()
-            .filter(getTeamsModel().get()::containsGroup)
-            .findAny()
-            .isPresent();
+        x -> !x.getHidden()
+            && (!x.hasEnabled() || x.getEnabled().getValue())
+            && x.getGroupIdsList().stream()
+                .filter(getTeamsModel().get()::containsGroup)
+                .findAny()
+                .isPresent();
     private Predicate<Group> groupFilter = x -> true;
 
     public Builder withEmptyScoreboard() {

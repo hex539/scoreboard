@@ -224,6 +224,9 @@ public class ClicsRest extends RestClient<ClicsRest> {
       gsonBuilder.registerTypeAdapter(
           com.google.protobuf.Duration.class,
           new Deserializers.DurationDeserializer());
+      gsonBuilder.registerTypeAdapter(
+          com.google.protobuf.BoolValue.class,
+          new Deserializers.BoolValueDeserializer());
       gsonBuilder.registerTypeAdapterFactory(
           new Deserializers.EventFeedItemTypeAdapterFactory());
       addMessagesFromClass(gsonBuilder, adapter, ClicsProto.class);

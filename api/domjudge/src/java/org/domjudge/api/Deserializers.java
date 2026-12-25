@@ -10,7 +10,9 @@ import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
+import com.google.protobuf.BoolValue;
 import com.google.protobuf.Int32Value;
 import com.google.protobuf.Int64Value;
 import com.google.protobuf.StringValue;
@@ -23,17 +25,22 @@ final class Deserializers {
   static class WellKnownTypeAdapterFactory implements TypeAdapterFactory {
     @SuppressWarnings("unchecked")
     private final Map<Class, TypeAdapter<?>> wellKnownTypes =
-        ImmutableMap.of(
-            Int32Value.class, make((w, o) -> w.value(o.getValue()),
-                (r) -> Int32Value.newBuilder().setValue((int) r.nextLong()).build()),
-            Int64Value.class, make((w, o) -> w.value(o.getValue()),
-                (r) -> Int64Value.newBuilder().setValue((long) r.nextLong()).build()),
-            UInt32Value.class, make((w, o) -> w.value(o.getValue()),
-                (r) -> UInt32Value.newBuilder().setValue((int) r.nextLong()).build()),
-            UInt64Value.class, make((w, o) -> w.value(o.getValue()),
-                (r) -> UInt64Value.newBuilder().setValue((long) r.nextLong()).build()),
-            StringValue.class, make((w, o) -> w.value(o.getValue()),
-                (r) -> StringValue.newBuilder().setValue(r.nextString()).build()));
+        ImmutableMap.<Class, TypeAdapter<?>>builder()
+            .put(BoolValue.class, make((w, o) -> w.value(o.getValue()),
+                (r) -> BoolValue.of(r.peek() == JsonToken.NUMBER
+                    ? r.nextInt() != 0
+                    : r.nextBoolean())))
+            .put(Int32Value.class, make((w, o) -> w.value(o.getValue()),
+                (r) -> Int32Value.newBuilder().setValue((int) r.nextLong()).build()))
+            .put(Int64Value.class, make((w, o) -> w.value(o.getValue()),
+                (r) -> Int64Value.newBuilder().setValue((long) r.nextLong()).build()))
+            .put(UInt32Value.class, make((w, o) -> w.value(o.getValue()),
+                (r) -> UInt32Value.newBuilder().setValue((int) r.nextLong()).build()))
+            .put(UInt64Value.class, make((w, o) -> w.value(o.getValue()),
+                (r) -> UInt64Value.newBuilder().setValue((long) r.nextLong()).build()))
+            .put(StringValue.class, make((w, o) -> w.value(o.getValue()),
+                (r) -> StringValue.newBuilder().setValue(r.nextString()).build()))
+            .build();
 
     @SuppressWarnings("unchecked")
     public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type) {

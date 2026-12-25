@@ -49,6 +49,7 @@ proto_library(
         "@protobuf//:descriptor_proto",
         "@protobuf//:duration_proto",
         "@protobuf//:timestamp_proto",
+        "@protobuf//:wrappers_proto",
     ],
 )
 

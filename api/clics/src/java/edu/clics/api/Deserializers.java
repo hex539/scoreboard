@@ -12,6 +12,7 @@ import com.google.gson.TypeAdapterFactory;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
+import com.google.protobuf.BoolValue;
 import com.google.protobuf.Duration;
 import com.google.protobuf.Timestamp;
 import com.google.protobuf.util.Durations;
@@ -167,6 +168,25 @@ class Deserializers {
       } else {
         throw new DateTimeParseException("Text '" + s + "' has wrong number of items", s, 0);
       }
+    }
+  }
+
+  static class BoolValueDeserializer implements JsonDeserializer<BoolValue> {
+    @Override
+    public BoolValue deserialize(JsonElement json, Type type, JsonDeserializationContext context)
+        throws JsonParseException {
+      JsonPrimitive primitive = json.getAsJsonPrimitive();
+      if (primitive.isBoolean()) {
+        return BoolValue.of(primitive.getAsBoolean());
+      }
+      if (primitive.isNumber()) {
+        int value = primitive.getAsInt();
+        if (value != 0 && value != 1) {
+          throw new JsonParseException("Invalid boolean value: " + value);
+        }
+        return BoolValue.of(value == 1);
+      }
+      throw new JsonParseException("Invalid boolean value: " + primitive);
     }
   }
 }

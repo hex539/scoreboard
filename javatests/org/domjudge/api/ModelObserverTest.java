@@ -1,5 +1,6 @@
 package org.domjudge.api;
 
+import com.google.protobuf.BoolValue;
 import com.google.protobuf.util.Durations;
 import edu.clics.proto.ClicsProto.*;
 import java.util.ArrayList;
@@ -197,6 +198,27 @@ public class ModelObserverTest {
     submission(dispatcher, model, "t1", "pB", 45).submit().judge("AC");
     assertThat(model.getRanklistModel().getAttempts(t1, pB).getSolved()).isTrue();
     assertThat(model.getRanklistModel().getScore(t1).getNumSolved()).isEqualTo(2);
+  }
+
+  @Test
+  public void disabledAndHiddenTeamsAreFilteredOut() {
+    ClicsContest contest = ClicsContest.newBuilder()
+        .putGroups("g1", Group.newBuilder().setId("g1").setName("Main").build())
+        .putTeams("t_default", Team.newBuilder()
+            .setId("t_default").setName("Default").addGroupIds("g1").build())
+        .putTeams("t_enabled", Team.newBuilder()
+            .setId("t_enabled").setName("Enabled").addGroupIds("g1")
+            .setEnabled(BoolValue.of(true)).build())
+        .putTeams("t_disabled", Team.newBuilder()
+            .setId("t_disabled").setName("Disabled").addGroupIds("g1")
+            .setEnabled(BoolValue.of(false)).build())
+        .putTeams("t_hidden", Team.newBuilder()
+            .setId("t_hidden").setName("Hidden").addGroupIds("g1")
+            .setHidden(true).build())
+        .build();
+
+    ScoreboardModelImpl model = ScoreboardModelImpl.newBuilder(contest).build();
+    assertThat(getRankList(model)).containsExactly("Default", "Enabled");
   }
 
   private static List<String> getRankList(ScoreboardModel model) {

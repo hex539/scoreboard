@@ -107,6 +107,7 @@ message Team {
   string group_name = 6 [(serialized_name) = "group"];
   google.protobuf.Int64Value affil_id = 7 [(serialized_name) = "affilid"];
   string affiliation = 8;
+  google.protobuf.BoolValue enabled = 9;
 }
 
 message User {

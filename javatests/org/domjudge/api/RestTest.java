@@ -102,7 +102,8 @@ public class RestTest {
             "\"category\":3",
             "\"group\":\"Students\"",
             "\"affilid\":null",
-            "\"affiliation\":null")
+            "\"affiliation\":null",
+            "\"enabled\":0")
       + "}]";
 
     server.enqueue(new MockResponse().setBody(json));
@@ -112,6 +113,8 @@ public class RestTest {
     assertThat(teams[0].hasAffilId()).isFalse();
     assertThat(teams[0].getId()).isEqualTo(174);
     assertThat(teams[0].getName()).isEqualTo("test user");
+    assertThat(teams[0].hasEnabled()).isTrue();
+    assertThat(teams[0].getEnabled().getValue()).isFalse();
   }
 
   @Test
