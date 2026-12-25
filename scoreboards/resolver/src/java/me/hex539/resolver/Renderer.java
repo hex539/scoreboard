@@ -313,7 +313,7 @@ public class Renderer implements ResolverController.Observer {
     double rowX = layout.x;
     double rowY = layout.y;
 
-    final boolean teamFocused = focusedTeam != null && row.getTeamId() == focusedTeam.getId();
+    final boolean teamFocused = focusedTeam != null && row.getTeamId().equals(focusedTeam.getId());
 
     RankAnimation focus = peekAnimation(focusAnimation, timeNow);
 
@@ -378,7 +378,7 @@ public class Renderer implements ResolverController.Observer {
 
   private void drawLabel(double rowX, double rowY, Team team, boolean focused) {
     final String organizationId = team.getOrganizationId();
-    if (organizationId != null && !organizationId.isEmpty()) {
+    if (!organizationId.isEmpty()) {
         glColor3d(0.6, 0.6, 0.6);
         try {
           font.drawText(

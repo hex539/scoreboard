@@ -106,7 +106,7 @@ public class JudgementDispatcher {
       warn.log("Missing judgement " + j);
       return null;
     }
-    if (j.getJudgementTypeId() == null || "".equals(j.getJudgementTypeId())) {
+    if ("".equals(j.getJudgementTypeId())) {
       warn.log("Ignoring judgement " + j.getId() + " with no judgement type");
       return null;
     }

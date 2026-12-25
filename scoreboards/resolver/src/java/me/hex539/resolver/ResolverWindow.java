@@ -26,7 +26,7 @@ import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.glfw.GLFWVidMode;
 import org.lwjgl.system.MemoryStack;
 
-public class ResolverWindow extends Thread {
+public class ResolverWindow implements Runnable {
   private static final boolean PRINT_FPS = false;
   private static final boolean LIMIT_FPS = true;
   private static final long MAX_FPS = 60;
@@ -59,11 +59,14 @@ public class ResolverWindow extends Thread {
     this.resolver.addObserver(this.renderer);
   }
 
+  @Override
   public void run() {
+    GLFWErrorCallback.createPrint(System.err).set();
+
     if (!glfwInit()) {
+      System.err.println("glfwInit failed");
       System.exit(1);
     }
-    GLFWErrorCallback.createPrint().set();
 
     long primaryMonitor = glfwGetPrimaryMonitor();
     GLFWVidMode videoMode = glfwGetVideoMode(primaryMonitor);
@@ -163,6 +166,10 @@ public class ResolverWindow extends Thread {
       }
     }
     glfwTerminate();
+    GLFWErrorCallback callback = glfwSetErrorCallback(null);
+    if (callback != null) {
+      callback.free();
+    }
   }
 
   /**
@@ -194,7 +201,7 @@ public class ResolverWindow extends Thread {
         }
       }
       if (bestMonitor != -1) {
-        return Optional.ofNullable(bestMonitor);
+        return Optional.of(bestMonitor);
       }
     }
     return Optional.empty();

@@ -192,6 +192,8 @@ public abstract class RanklistMutable implements Ranklist, Ranklist.Observer, Te
     return (realRank == row.getRank() ? row : row.setRank(realRank)).build();
   }
 
+  // SplayList orders and locates elements using its Comparator rather than Object.equals.
+  @SuppressWarnings("CollectionIncompatibleType")
   private int getRank(ScoreboardRow.Builder row) {
     int realRank = getRealRows().indexOf(row) + 1;
     if (realRank == 0) {
@@ -206,6 +208,8 @@ public abstract class RanklistMutable implements Ranklist, Ranklist.Observer, Te
     return realRank;
   }
 
+  // SplayList orders and removes elements using its Comparator rather than Object.equals.
+  @SuppressWarnings("CollectionIncompatibleType")
   private void removeRow(ScoreboardRow.Builder row) {
     rowsByIndex = null;
     rowsByTeam.remove(row.getTeamId());

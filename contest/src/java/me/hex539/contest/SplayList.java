@@ -93,6 +93,60 @@ public final class SplayList<T> extends AbstractList<T> implements List<T>, Sort
   }
 
   @Override
+  public T getFirst() {
+    return first();
+  }
+
+  @Override
+  public T getLast() {
+    return last();
+  }
+
+  @Override
+  public void addFirst(T e) {
+    if (comp != null) {
+      throw new UnsupportedOperationException();
+    }
+    add(0, e);
+  }
+
+  @Override
+  public void addLast(T e) {
+    if (comp != null) {
+      throw new UnsupportedOperationException();
+    }
+    add(e);
+  }
+
+  @Override
+  public T removeFirst() {
+    if (isEmpty()) {
+      throw new NoSuchElementException();
+    }
+    return remove(0);
+  }
+
+  @Override
+  public T removeLast() {
+    if (isEmpty()) {
+      throw new NoSuchElementException();
+    }
+    return remove(size() - 1);
+  }
+
+  @Override
+  public SplayList<T> reversed() {
+    if (comp != null) {
+      return new SplayList<>(this, comp.reversed());
+    }
+    SplayList<T> res = tagger != null ? new SplayList<>(tagger) : new SplayList<>(unordered());
+    for (int i = size() - 1; i >= 0; i--) {
+      res.add(get(i));
+    }
+    return res;
+  }
+
+  @Override
   public SplayList<T> headSet(T toElement) {
     SplayList<T> res = new SplayList<>(this, comparator());
     if (res.root != null) {
