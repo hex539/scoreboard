@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import me.hex539.contest.model.Problems;
+import me.hex539.interop.HtmlColours;
 
 import edu.clics.proto.ClicsProto.*;
 
@@ -56,6 +57,7 @@ public class ProblemsMutable implements Problems {
   }
 
   public void onProblemAdded(Problem problem) {
+    problem = normaliseColour(problem);
     onProblemRemoved(problem);
     if (problemsById.put(problem.getId(), problem) != null) {
       return;
@@ -70,5 +72,17 @@ public class ProblemsMutable implements Problems {
     }
     indicesById = null;
     problemsByIndex = null;
+  }
+
+  private static Problem normaliseColour(Problem problem) {
+    if (problem.getRgb().isEmpty() && !problem.getColor().isEmpty()) {
+      String rgb = HtmlColours.toRgb(problem.getColor());
+      if (rgb != null) {
+        return problem.toBuilder().setRgb(rgb).build();
+      }
+    } else if (problem.getColor().isEmpty() && !problem.getRgb().isEmpty()) {
+      return problem.toBuilder().setColor(problem.getRgb()).build();
+    }
+    return problem;
   }
 }

@@ -1,7 +1,29 @@
 package me.hex539.interop;
 
-final class HtmlColours {
+public final class HtmlColours {
   private HtmlColours() {}
+
+  public static String toRgb(String color) {
+    if (color == null || color.isEmpty()) {
+      return null;
+    }
+    String mapped = nameToRgb(color);
+    if (mapped != null) {
+      return mapped;
+    }
+    String hex = color.startsWith("#") ? color.substring(1) : color;
+    if (hex.matches("[0-9a-fA-F]{3}")) {
+      return String.format(
+          "#%c%c%c%c%c%c",
+          hex.charAt(0), hex.charAt(0),
+          hex.charAt(1), hex.charAt(1),
+          hex.charAt(2), hex.charAt(2)).toLowerCase();
+    }
+    if (hex.matches("[0-9a-fA-F]{6}")) {
+      return "#" + hex.toLowerCase();
+    }
+    return null;
+  }
 
   public static String nameToRgb(String name) {
     if (name == null) {

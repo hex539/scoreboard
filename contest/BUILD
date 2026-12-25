@@ -133,6 +133,7 @@ java_library(
         ":data_structures",
         ":model",
         "//api/clics/proto:java",
+        "//interop",
         "//third_party/auto:auto_value",
         "//third_party/auto:auto_value_annotations",
         "@protobuf//:protobuf_java",
