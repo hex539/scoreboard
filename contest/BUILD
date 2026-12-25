@@ -22,6 +22,7 @@ java_library(
     srcs = glob([
         "src/java/me/hex539/contest/ApiDetective.java",
         "src/java/me/hex539/contest/ContestDownloader.java",
+        "src/java/me/hex539/contest/ContestStorage.java",
         "src/java/me/hex539/contest/EventFeedController.java",
     ]),
     exports = [

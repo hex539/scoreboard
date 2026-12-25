@@ -107,3 +107,19 @@ java_test(
         "@maven//:org_mockito_mockito_core",
     ],
 )
+
+java_test(
+    name = "contest_storage",
+    size = "small",
+    srcs = [
+        "me/hex539/contest/ContestStorageTest.java",
+    ],
+    test_class = "me.hex539.contest.ContestStorageTest",
+    deps = [
+        "//api/clics/proto:java",
+        "//contest:network",
+        "@protobuf//:protobuf_java",
+        "@protobuf//:protobuf_java_util",
+        "@maven//:com_google_truth_truth",
+    ],
+)

@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package proto.clics;
+option java_package = "edu.clics.proto";
+option java_outer_classname = "ClicsContainerProto";
+
+import "api/clics/proto/clics_v1.proto";
+
+// Container format for storing a serialized CLICS contest snapshot.
+//
+// Field numbers 1-16 are reserved because legacy .pb files stored a raw
+// ClicsContest (which uses fields 1-16) without a container wrapper. Reserving
+// 1-16 guarantees that legacy raw ClicsContest files cannot be misparsed as a
+// ClicsContainer, allowing loaders to detect and upgrade them unambiguously.
+message ClicsContainer {
+  reserved 1 to 16;
+
+  oneof contest {
+    proto.clics.ClicsContest clics_v1 = 17;
+  }
+}

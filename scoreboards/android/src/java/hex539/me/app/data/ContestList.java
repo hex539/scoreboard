@@ -28,6 +28,7 @@ import java.util.function.UnaryOperator;
 import me.hex539.app.SavedConfigs;
 import me.hex539.contest.ContestConfig;
 import me.hex539.contest.ContestDownloader;
+import me.hex539.contest.ContestStorage;
 
 public class ContestList {
 
@@ -217,7 +218,7 @@ public class ContestList {
 
       try {
         try (OutputStream os = new FileOutputStream(getContestFile(source.getId()))) {
-          contest.writeTo(os);
+          ContestStorage.write(contest, os);
         }
       } catch (Exception e) {
         Log.e(TAG, "Failed to save contest from \"" + source + "\" to disk.", e);

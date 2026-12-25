@@ -11,7 +11,19 @@ py_proto_library(
 
 java_proto_library(
     name = "java",
-    deps = [":proto"],
+    deps = [
+        ":container_proto",
+        ":proto",
+    ],
+)
+
+proto_library(
+    name = "container_proto",
+    srcs = ["clics_container.proto"],
+    visibility = ["//visibility:private"],
+    deps = [
+        ":proto",
+    ],
 )
 
 proto_library(

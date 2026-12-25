@@ -9,6 +9,7 @@ import edu.clics.proto.ClicsProto.*;
 import me.hex539.contest.ApiDetective;
 import me.hex539.contest.ContestConfig;
 import me.hex539.contest.ContestDownloader;
+import me.hex539.contest.ContestStorage;
 import me.hex539.contest.EventFeedController;
 import me.hex539.contest.JudgementDispatcher;
 import me.hex539.contest.ResolverController;
@@ -241,9 +242,9 @@ public class Executive {
   @Command(name = "download")
   private void downloadContest(Invocation invocation) throws Exception {
     if (invocation.isTextFormat()) {
-      TextFormat.print(contestFetcher.fetch(), System.out);
+      ContestStorage.writeText(contestFetcher.fetch(), System.out);
     } else {
-      contestFetcher.fetch().writeTo(System.out);
+      ContestStorage.write(contestFetcher.fetch(), System.out);
     }
   }
 

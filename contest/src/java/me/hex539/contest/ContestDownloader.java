@@ -91,15 +91,7 @@ public class ContestDownloader {
 
   private ClicsProto.ClicsContest fetchClicsContestFile(InputStream f, boolean isTextFormat)
       throws Exception {
-    if (isTextFormat) {
-      try (Reader is = new InputStreamReader(f)) {
-        ClicsProto.ClicsContest.Builder ccb = ClicsProto.ClicsContest.newBuilder();
-        TextFormat.merge(is, ccb);
-        return ccb.build();
-      }
-    } else {
-      return ClicsProto.ClicsContest.parseFrom(f);
-    }
+    return ContestStorage.read(f, isTextFormat);
   }
 
   private DomjudgeProto.EntireContest fetchDomjudgeContestFile(InputStream f, boolean isTextFormat)
