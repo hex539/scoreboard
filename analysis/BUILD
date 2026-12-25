@@ -45,6 +45,20 @@ java_binary(
     ],
 )
 
+java_binary(
+    name = "scoreboard",
+    srcs = [
+        "src/Invocation.java",
+        "src/ScoreboardWeb.java",
+    ],
+    main_class = "me.hex539.analysis.ScoreboardWeb",
+    resources = glob(["res/**"]),
+    deps = [
+        ":common",
+        "//third_party/org/jtwig",
+    ],
+)
+
 COMMON_DEPS = [
     "@maven//:com_lexicalscope_jewelcli_jewelcli",
     "@protobuf//:protobuf_java",

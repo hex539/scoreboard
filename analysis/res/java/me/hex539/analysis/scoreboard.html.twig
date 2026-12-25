@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" xml:lang="en">
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <title>Scoreboard {{ contestName }}</title>
+  <link rel="stylesheet" href="../../assets/style/scoreboard/octicons.css" />
+  <link rel="stylesheet" href="../../assets/style/scoreboard/scoreboard.css" type="text/css" />
+</head>
+
+<body>
+
+<h1>{% if (hasYear) %}
+<a class="yearlink" href="../../{{ prevYear }}/scoreboard/">&larr; {{ prevYear }}</a>{% endif %}
+Scoreboard {{ contestName }}{% if (hasYear) %}
+<a class="yearlink">{{ nextYear }} &rarr;</a>{% endif %}
+</h1>
+<h4>{{ statusText }}</h4>
+
+<table class="scoreboard center ">
+  <colgroup>
+    <col id="scorerank"/>
+    <col id="scoreflags"/>
+    <col id="scoreteamname"/>
+  </colgroup>
+  <colgroup>
+    <col id="scoresolv"/>
+    <col id="scoretotal"/>
+  </colgroup>
+  <colgroup>{% for p in problems %}
+    <col class="scoreprob"/>{% endfor %}
+  </colgroup>
+  <thead>
+    <tr class="scoreheader" data-static="">
+      <th title="rank" scope="col">rank</th>
+      <th title="team name" scope="col" colspan="2">team</th>
+      <th title="# solved / penalty time" colspan="2" scope="col">score</th>{% for p in problems %}
+      <th title="problem {{ p.name }}" scope="col">
+        <span class="circle" style="background-color: {{ p.rgb }}; border: 1px solid {{ p.borderRgb }}"><span style="color: {{ p.textColor }};">{{ p.label }}</span></span>
+      </th>{% endfor %}
+    </tr>
+  </thead>
+  <tbody>{% for row in rows %}
+    <tr class="{% if (row.first) %}sortorderswitch{% endif %}" id="team:{{ row.id }}">
+      <td class="scorepl ">{{ row.rank }}</td>
+      <td class="scoreaf">{% if (row.country != "") %}
+        <img loading="lazy" src="../../assets/img/countries/{{ row.country }}.png" alt="{{ row.country }}" title="{{ row.countryName }}" class="countryflag">{% endif %}
+      </td>
+      <td class="scoretn cl_FFFFFF" title="{{ row.name }}">
+        <span class="forceWidth">{{ row.name }}</span>
+        <span class="univ forceWidth">{{ row.organization }}</span>
+      </td>
+      <td class="scorenc">{{ row.solved }}</td>
+      <td class="scorett">{{ row.penalty }}</td>{% for cell in row.problems %}
+      <td class="score_cell">{% if (cell.solved) %}
+        <div class="score_correct{% if (cell.first) %} score_first{% endif %}">
+          {{ cell.time }}
+          <span>{{ cell.triesLabel }}</span>
+        </div>{% elseif (cell.pending) %}
+        <div class="score_pending">
+          &nbsp;
+          <span>{{ cell.triesLabel }}</span>
+        </div>{% elseif (cell.incorrect) %}
+        <div class="score_incorrect">
+          &nbsp;
+          <span>{{ cell.triesLabel }}</span>
+        </div>{% endif %}
+      </td>{% endfor %}
+    </tr>{% endfor %}
+    <tr style="border-top: 2px solid black;">
+      <td class="scoresummary" title="Summary" colspan="3">Summary</td>
+      <td title="total solved" class="scorenc">{{ totalSolved }}</td>
+      <td></td>{% for p in problems %}
+      <td style="text-align: left;">
+        <i class="fas fa-thumbs-up fa-fw"></i>
+        <span class="submcorrect" style="font-size:90%;" title="number of accepted submissions">{{ p.accepted }}</span>
+        <br/>
+        <i class="fas fa-thumbs-down fa-fw"></i>
+        <span class="submreject" style="font-size:90%;" title="number of rejected submissions">{{ p.rejected }}</span>
+        <br/>
+        <i class="fas fa-question-circle fa-fw"></i>
+        <span class="submpend" style="font-size:90%;" title="number of pending submissions">{{ p.pending }}</span>
+        <br/>
+        <i class="fas fa-clock fa-fw"></i>
+        <span style="font-size:90%;" title="first solved">{{ p.firstSolved }}</span>
+      </td>{% endfor %}
+    </tr>
+  </tbody>
+</table>
+
+<p><br/><br/></p>
+
+</body>
+</html>
