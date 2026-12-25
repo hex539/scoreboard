@@ -43,6 +43,13 @@ public class Activity {
       problemLabels = Collections.emptySet();
     }
 
+    final long secondsPerBar = invocation.getSecondsPerBar();
+    if (secondsPerBar <= 0) {
+      System.err.println("--seconds_per_bar must be positive");
+      System.exit(1);
+      return;
+    }
+
     draw(
         /* workingDirectory= */ new File(
             invocation.getActions() != null && invocation.getActions().size() > 0
@@ -51,7 +58,8 @@ public class Activity {
         /* entireContest= */ new ContestDownloader(source).fetch(),
         /* problemLabels= */ problemLabels,
         /* applyFreeze= */ invocation.getApplyFreeze(),
-        /* printSolvestats= */ invocation.getPrintSolvestats());
+        /* printSolvestats= */ invocation.getPrintSolvestats(),
+        /* secondsPerBar= */ secondsPerBar);
 
     System.exit(0);
   }
@@ -61,7 +69,8 @@ public class Activity {
       ClicsContest entireContest,
       Set<String> problemLabels,
       boolean applyFreeze,
-      boolean printSolveStats) throws Exception {
+      boolean printSolveStats,
+      long secondsPerBar) throws Exception {
     entireContest = MissingJudgements.ensureJudgements(entireContest);
 
     final boolean drawActivity = true;
@@ -96,12 +105,12 @@ public class Activity {
 
     final Map<String, SubmitStats> statsByProblem = new HashMap<>();
     for (String problemId : entireContest.getProblems().keySet()) {
-      statsByProblem.put(problemId, new SubmitStats(entireContest.getContest()));
+      statsByProblem.put(problemId, new SubmitStats(entireContest.getContest(), secondsPerBar));
     }
 
     final Map<String, SubmitStats> statsByLanguage = new HashMap<>();
     for (String languageId : entireContest.getLanguages().keySet()) {
-      statsByLanguage.put(languageId, new SubmitStats(entireContest.getContest()));
+      statsByLanguage.put(languageId, new SubmitStats(entireContest.getContest(), secondsPerBar));
     }
 
     for (Submission s : fullModel.getJudgeModel().getSubmissions()) {

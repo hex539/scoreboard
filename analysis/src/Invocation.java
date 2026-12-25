@@ -73,6 +73,12 @@ public @CommandLineInterface interface Invocation {
     boolean getPrintSolvestats();
 
   @Option(
+      longName = "seconds_per_bar",
+      defaultValue = "150",
+      description = "Duration in seconds represented by each bar in activity charts")
+    long getSecondsPerBar();
+
+  @Option(
       shortName = "l",
       longName = "username",
       defaultToNull = true,

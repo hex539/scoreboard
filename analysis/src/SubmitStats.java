@@ -9,8 +9,10 @@ import me.hex539.contest.ScoreboardModel;
 
 public class SubmitStats {
 
-  private static final long SECONDS_PER_BAR = (60 * 5) / 2;
+  public static final long DEFAULT_SECONDS_PER_BAR = (60 * 5) / 2;
   private static final long MAX_SUBMISSIONS = 20;
+
+  private final long secondsPerBar;
 
   long firstSolveAt = -1;
   Team firstSolveBy = null;
@@ -34,8 +36,16 @@ public class SubmitStats {
   final long[] otherFailed;
 
   public SubmitStats(Contest contest) {
+    this(contest, DEFAULT_SECONDS_PER_BAR);
+  }
+
+  public SubmitStats(Contest contest, long secondsPerBar) {
+    if (secondsPerBar <= 0) {
+      throw new IllegalArgumentException("secondsPerBar must be positive: " + secondsPerBar);
+    }
+    this.secondsPerBar = secondsPerBar;
     final long totalSeconds = contest.getContestDuration().getSeconds();
-    final int n = (int) ((totalSeconds + SECONDS_PER_BAR - 1) / SECONDS_PER_BAR);
+    final int n = (int) ((totalSeconds + secondsPerBar - 1) / secondsPerBar);
     pending = new long[n];
     accepted = new long[n];
     wrongAnswer = new long[n];
@@ -58,7 +68,7 @@ public class SubmitStats {
       return this;
     }
 
-    final int segment = (int) (submission.getContestTime().getSeconds() / SECONDS_PER_BAR);
+    final int segment = (int) (submission.getContestTime().getSeconds() / secondsPerBar);
     if (segment < 0 || accepted.length <= segment) {
       return this;
     }
