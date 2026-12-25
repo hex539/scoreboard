@@ -65,7 +65,7 @@ public abstract class RanklistMutable implements Ranklist, Ranklist.Observer, Te
           new SplayList<>(
               rows.stream()
                   .filter(filter)
-                  .map(ScoreboardRow::toBuilder)
+                  .map(row -> normalizeRow(row, getProblems()))
                   .collect(Collectors.toList()),
               new Comparators.RowComparator(getTeams())));
     }
@@ -222,6 +222,21 @@ public abstract class RanklistMutable implements Ranklist, Ranklist.Observer, Te
     rowsByIndex = null;
     rowsByTeam.put(row.getTeamId(), row);
     getRealRows().add(row);
+  }
+
+  private static ScoreboardRow.Builder normalizeRow(ScoreboardRow row, Problems problems) {
+    final Map<String, ScoreboardProblem> byProblemId = new HashMap<>(row.getProblemsCount());
+    for (ScoreboardProblem sp : row.getProblemsList()) {
+      byProblemId.put(sp.getProblemId(), sp);
+    }
+    final ScoreboardRow.Builder bob = row.toBuilder().clearProblems();
+    for (Problem p : problems.getProblems()) {
+      final ScoreboardProblem existing = byProblemId.get(p.getId());
+      bob.addProblems(existing != null
+          ? existing
+          : ScoreboardProblem.newBuilder().setProblemId(p.getId()).build());
+    }
+    return bob;
   }
 
   private static ScoreboardRow.Builder createEmptyScoreboardRow(long rank, Team team, Problems pm) {

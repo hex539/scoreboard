@@ -140,6 +140,65 @@ public class ModelObserverTest {
         .inOrder();
   }
 
+  @Test
+  public void sparseAndUnorderedScoreboardRowsAreNormalized() {
+    ClicsContest contest = ClicsContest.newBuilder()
+        .putGroups("g1", Group.newBuilder().setId("g1").setName("Main").build())
+        .putProblems("pA", Problem.newBuilder().setId("pA").setLabel("A").setOrdinal(0).build())
+        .putProblems("pB", Problem.newBuilder().setId("pB").setLabel("B").setOrdinal(1).build())
+        .putProblems("pC", Problem.newBuilder().setId("pC").setLabel("C").setOrdinal(2).build())
+        .putTeams("t1", Team.newBuilder().setId("t1").setName("Team 1").addGroupIds("g1").build())
+        .putTeams("t2", Team.newBuilder().setId("t2").setName("Team 2").addGroupIds("g1").build())
+        .putJudgementTypes("AC", JudgementType.newBuilder().setId("AC").setSolved(true).build())
+        .setScoreboard(Scoreboard.newBuilder()
+            // t1 has only problem C (missing A and B).
+            .addRows(ScoreboardRow.newBuilder()
+                .setRank(1)
+                .setTeamId("t1")
+                .setScore(ScoreboardScore.newBuilder()
+                    .setNumSolved(1).setTotalTime(Durations.fromMinutes(30)).build())
+                .addProblems(ScoreboardProblem.newBuilder()
+                    .setProblemId("pC").setNumJudged(1).setSolved(true)
+                    .setTime(Durations.fromMinutes(30)).build())
+                .build())
+            // t2 has problems in reverse order (C, A) and omits B.
+            .addRows(ScoreboardRow.newBuilder()
+                .setRank(2)
+                .setTeamId("t2")
+                .setScore(ScoreboardScore.newBuilder()
+                    .setNumSolved(0).setTotalTime(Durations.ZERO).build())
+                .addProblems(ScoreboardProblem.newBuilder()
+                    .setProblemId("pC").setNumJudged(2).setSolved(false).build())
+                .addProblems(ScoreboardProblem.newBuilder()
+                    .setProblemId("pA").setNumJudged(1).setSolved(false).build())
+                .build())
+            .build())
+        .build();
+
+    ScoreboardModelImpl model = ScoreboardModelImpl.newBuilder(contest).build();
+    Team t1 = model.getTeamsModel().getTeam("t1");
+    Team t2 = model.getTeamsModel().getTeam("t2");
+    Problem pA = model.getProblemsModel().getProblem("pA");
+    Problem pB = model.getProblemsModel().getProblem("pB");
+    Problem pC = model.getProblemsModel().getProblem("pC");
+
+    assertThat(model.getRanklistModel().getAttempts(t1, pA).getProblemId()).isEqualTo("pA");
+    assertThat(model.getRanklistModel().getAttempts(t1, pA).getNumJudged()).isEqualTo(0);
+    assertThat(model.getRanklistModel().getAttempts(t1, pB).getProblemId()).isEqualTo("pB");
+    assertThat(model.getRanklistModel().getAttempts(t1, pC).getSolved()).isTrue();
+
+    assertThat(model.getRanklistModel().getAttempts(t2, pA).getNumJudged()).isEqualTo(1);
+    assertThat(model.getRanklistModel().getAttempts(t2, pB).getNumJudged()).isEqualTo(0);
+    assertThat(model.getRanklistModel().getAttempts(t2, pC).getNumJudged()).isEqualTo(2);
+
+    // Updating a previously omitted problem should succeed without IndexOutOfBoundsException.
+    JudgementDispatcher dispatcher = new JudgementDispatcher(model);
+    dispatcher.observers.add(model);
+    submission(dispatcher, model, "t1", "pB", 45).submit().judge("AC");
+    assertThat(model.getRanklistModel().getAttempts(t1, pB).getSolved()).isTrue();
+    assertThat(model.getRanklistModel().getScore(t1).getNumSolved()).isEqualTo(2);
+  }
+
   private static List<String> getRankList(ScoreboardModel model) {
     final List<ScoreboardRow> rows = new ArrayList<>(model.getRanklistModel().getRows());
     Collections.sort(rows, (a, b) -> Long.compare(a.getRank(), b.getRank()));
